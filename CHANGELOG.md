@@ -5,10 +5,14 @@ Changes worth noting are recorded here for each release.
 ## Unreleased
 
 ### Added
-- Native Windows screenshot selection and region recording.
-- Bundled useAnimations icons with local Lottie playback and static SVG fallbacks.
-- Dark and light themes with a reduced-motion option.
-- Pull request checks, issue forms, and release documentation.
+- Windows keyboard hook for Print Screen and Ctrl + Shift + R.
+- In-app GitHub release checks and one-click executable updates.
+- Standalone executable alongside the portable ZIP release.
+
+### Changed
+- Reworked the capture workspace around the two primary actions and recent output.
+- Limited virtual-desktop captures to a safer memory budget.
+- Removed release-mode panic aborts and catch panics in the desktop capture worker.
 
 ### Known limitations
 - Region recording is limited to one monitor.

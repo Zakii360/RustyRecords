@@ -20,7 +20,7 @@ RustyRecords is a native desktop utility for selecting, capturing, editing, and 
 
 ## Features
 
-- Print Screen starts a desktop-wide screenshot selection.
+- Print Screen starts a desktop-wide screenshot selection and is intercepted before the Windows Snipping Tool shortcut.
 - Ctrl + Shift + R starts a recording selection or stops the active recording.
 - Still captures span the virtual desktop, including negative display coordinates.
 - Selection magnifier, pixel dimensions, and snapping to visible top-level windows.
@@ -28,20 +28,21 @@ RustyRecords is a native desktop utility for selecting, capturing, editing, and 
 - Editor tools for pen, blur, pixelation, crop, save, copy, and undo.
 - H.264 MP4 recording of a selected region on one display.
 - Recording controls with capture exclusion and pointer pass-through outside the controls.
-- Locally bundled animated icons from useAnimations, with static SVG fallbacks and a reduced-motion option.
+- Locally bundled animated icons with static SVG fallbacks and a reduced-motion option.
 - Dark and light appearances.
 
 ## Interface
 
-The interface uses compact navigation, neutral surfaces, a restrained slate palette, and a single muted accent. The logo uses a flat crop-frame and record mark. No glow effects or external icon requests are used.
-
-The interface direction references [rustyfiles](https://github.com/gelenmedya/rustyfiles), [Argus](https://github.com/Ray-lea/Argus), and [Smooth](https://github.com/fursonek/smooth). These projects informed visual and interaction choices only. Their source files and visual assets are not included.
+The main workspace keeps screenshot and recording actions visible, shows the most recent output, and reports update status. The selection overlay is a separate full-desktop surface. The interface is native egui and does not load remote UI resources.
 
 ## Download
 
-Run the [Windows build and release workflow](https://github.com/Zakii360/RustyRecords/actions/workflows/windows.yml) on `master` to create a portable Windows x64 ZIP and SHA-256 checksum. Published packages include the executable, project license, third-party notices, design notes, and the original MIT license for the bundled useAnimations assets.
+Open [Releases](https://github.com/Zakii360/RustyRecords/releases). Each release has exactly two files:
 
-The first public release has not been published yet. The build is not code-signed. Review the release notes and checksum before running a downloaded build.
+- **RustyRecords.exe**: the standalone Windows x64 application.
+- **RustyRecords-windows-x64.zip**: the portable package with the executable, project license, third-party notices, design notes, and bundled asset license.
+
+RustyRecords checks GitHub Releases at startup. When a newer version is available, the app offers **Update and restart**. The new executable is downloaded and installed after selecting that action. Keep the executable in a folder writable by the current Windows account. The build is not code-signed.
 
 ## Build from source
 
@@ -49,7 +50,7 @@ Requirements:
 
 - Windows 10 version 2004 or newer, or Windows 11.
 - Rust 1.95 or newer.
-- The `x86_64-pc-windows-msvc` target.
+- The x86_64-pc-windows-msvc target.
 - Visual Studio Build Tools with the Desktop development with C++ workload.
 
 ~~~powershell
@@ -58,21 +59,21 @@ rustup target add x86_64-pc-windows-msvc
 cargo build --release --target x86_64-pc-windows-msvc
 ~~~
 
-The executable is written to `target/x86_64-pc-windows-msvc/release/rustyrecords.exe`.
+The executable is written to target/x86_64-pc-windows-msvc/release/rustyrecords.exe. Update checks are disabled in debug builds.
 
 ## Shortcuts
 
 | Shortcut | Action |
 |---|---|
 | Print Screen | Start screenshot selection |
-| Ctrl + Shift + R | Select a recording region or stop recording |
+| Ctrl + Shift + R | Select a recording region or stop the active recording |
 | Enter | Confirm selection |
 | Escape | Cancel selection or leave the editor |
 | Ctrl + S | Save the edited image |
 | Ctrl + C | Copy the edited image |
 | Ctrl + Z | Undo the last editor action |
 
-Windows may reserve Print Screen for Snipping Tool. The system shortcut may need to be disabled under Settings → Accessibility → Keyboard.
+RustyRecords installs a low-level Windows keyboard hook while it is running. It intercepts only Print Screen and Ctrl + Shift + R; other keys are passed through to Windows and are not recorded.
 
 ## Current limitations
 
@@ -86,7 +87,7 @@ Windows may reserve Print Screen for Snipping Tool. The system shortcut may need
 
 ## Privacy
 
-Captures are stored locally in `Pictures/RustyRecords`. The application has no telemetry, no automatic uploads, and no network requests at runtime. Blur and pixelation modify exported pixels.
+Captures are stored locally in Pictures/RustyRecords. The application has no telemetry and never uploads captures. It makes a network request to GitHub Releases at startup to check for a newer version. The keyboard hook reads only the two documented shortcuts and ignores all other keys. Blur and pixelation modify exported pixels.
 
 ## Development
 

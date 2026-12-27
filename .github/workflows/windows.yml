@@ -58,7 +58,7 @@ jobs:
           Compress-Archive -Path package/* -DestinationPath dist/RustyRecords-windows-x64.zip -Force
           $hash = (Get-FileHash dist/RustyRecords-windows-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  RustyRecords-windows-x64.zip" | Set-Content dist/SHA256SUMS.txt -Encoding ascii
-          @"
+          $notes = @"
           ## RustyRecords $env:RELEASE_TAG
 
           Native Windows screen capture and recording.
@@ -71,7 +71,8 @@ jobs:
           - Region recording is limited to one monitor.
           - System audio and microphone capture are not included yet.
           - Multi-monitor layouts and mixed-DPI configurations require additional hardware testing.
-          "@ | Set-Content dist/RELEASE_NOTES.md -Encoding utf8
+          "@
+          Set-Content -Path dist/RELEASE_NOTES.md -Value $notes -Encoding utf8
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v6

@@ -5,7 +5,8 @@
 </p>
 
 <p align="center">
-  <strong>Native Windows screen capture and recording, written in Rust.</strong>
+  <strong>A native Rust alternative to Windows Snipping Tool.</strong><br>
+  <span>Capture screenshots, edit regions, and record selected areas.</span>
 </p>
 
 <p align="center">
@@ -38,9 +39,9 @@ The interface direction references [rustyfiles](https://github.com/gelenmedya/ru
 
 ## Download
 
-Open [Releases](https://github.com/Zakii360/RustyRecords/releases) for Windows builds. The portable ZIP contains the executable, project license, third-party notices, design notes, and the original MIT license for the bundled useAnimations assets.
+Run the [Windows build and release workflow](https://github.com/Zakii360/RustyRecords/actions/workflows/windows.yml) on `master` to create a portable Windows x64 ZIP and SHA-256 checksum. Published packages include the executable, project license, third-party notices, design notes, and the original MIT license for the bundled useAnimations assets.
 
-The build is not currently code-signed. Review the release notes and checksum before running a downloaded build.
+The first public release has not been published yet. The build is not code-signed. Review the release notes and checksum before running a downloaded build.
 
 ## Build from source
 

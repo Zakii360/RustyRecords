@@ -187,7 +187,10 @@ impl RustyRecordsApp {
             Ok(Ok(screen)) => {
                 self.prepare_receiver = None;
                 let image = egui::ColorImage::from_rgba_unmultiplied(
-                    [screen.image.width() as usize, screen.image.height() as usize],
+                    [
+                        screen.image.width() as usize,
+                        screen.image.height() as usize,
+                    ],
                     screen.image.as_raw(),
                 );
                 self.screen_texture = Some(context.load_texture(
@@ -243,7 +246,9 @@ impl RustyRecordsApp {
     fn restore_home_viewport(&self, context: &egui::Context) {
         context.send_viewport_cmd(egui::ViewportCommand::MousePassthrough(false));
         context.send_viewport_cmd(egui::ViewportCommand::Decorations(true));
-        context.send_viewport_cmd(egui::ViewportCommand::WindowLevel(egui::WindowLevel::Normal));
+        context.send_viewport_cmd(egui::ViewportCommand::WindowLevel(
+            egui::WindowLevel::Normal,
+        ));
         context.send_viewport_cmd(egui::ViewportCommand::OuterPosition(pos2(90.0, 90.0)));
         context.send_viewport_cmd(egui::ViewportCommand::InnerSize(vec2(720.0, 500.0)));
         context.send_viewport_cmd(egui::ViewportCommand::Visible(true));
@@ -313,7 +318,10 @@ impl RustyRecordsApp {
 
     fn open_editor(&mut self, context: &egui::Context, region: RectI) {
         let result = (|| -> Result<(RgbaImage, PathBuf)> {
-            let screen = self.screen.as_ref().context("The desktop image is missing")?;
+            let screen = self
+                .screen
+                .as_ref()
+                .context("The desktop image is missing")?;
             let cropped = screen.crop(region)?;
             let path = storage::save_png(&cropped)?;
             Ok((cropped, path))
@@ -350,7 +358,9 @@ impl RustyRecordsApp {
 
     fn restore_editor_viewport(&self, context: &egui::Context) {
         context.send_viewport_cmd(egui::ViewportCommand::Decorations(true));
-        context.send_viewport_cmd(egui::ViewportCommand::WindowLevel(egui::WindowLevel::Normal));
+        context.send_viewport_cmd(egui::ViewportCommand::WindowLevel(
+            egui::WindowLevel::Normal,
+        ));
         context.send_viewport_cmd(egui::ViewportCommand::InnerSize(vec2(1000.0, 720.0)));
         context.send_viewport_cmd(egui::ViewportCommand::Visible(true));
         context.send_viewport_cmd(egui::ViewportCommand::Focus);
@@ -366,11 +376,8 @@ impl RustyRecordsApp {
             [image.width() as usize, image.height() as usize],
             image.as_raw(),
         );
-        self.editor_texture = Some(context.load_texture(
-            "rustyrecords-editor",
-            color_image,
-            TextureOptions::LINEAR,
-        ));
+        self.editor_texture =
+            Some(context.load_texture("rustyrecords-editor", color_image, TextureOptions::LINEAR));
     }
 
     fn push_editor_undo(&mut self) {
@@ -472,7 +479,10 @@ impl RustyRecordsApp {
 
     fn poll_recording(&mut self, context: &egui::Context) {
         if self.mode == Mode::Recording
-            && self.recording.as_ref().is_some_and(|recording| !recording.is_running())
+            && self
+                .recording
+                .as_ref()
+                .is_some_and(|recording| !recording.is_running())
         {
             self.mode = Mode::Finishing;
         }
@@ -584,17 +594,15 @@ impl RustyRecordsApp {
             .show(context, |ui| {
                 ui.add_space(5.0);
                 ui.horizontal(|ui| {
-                    egui::Frame::default()
-                        .inner_margin(0.0)
-                        .show(ui, |ui| {
-                            ui.add_sized(
-                                [34.0, 34.0],
-                                egui::Image::new(egui::include_image!(
-                                    "../assets/brand/rustyrecords.svg"
-                                ))
-                                .fit_to_exact_size(vec2(34.0, 34.0)),
-                            );
-                        });
+                    egui::Frame::default().inner_margin(0.0).show(ui, |ui| {
+                        ui.add_sized(
+                            [34.0, 34.0],
+                            egui::Image::new(egui::include_image!(
+                                "../assets/brand/rustyrecords.svg"
+                            ))
+                            .fit_to_exact_size(vec2(34.0, 34.0)),
+                        );
+                    });
                     ui.vertical(|ui| {
                         ui.label(egui::RichText::new("RustyRecords").strong());
                         ui.label(
@@ -657,38 +665,35 @@ impl RustyRecordsApp {
                 shortcut_row(ui, "Print Screen", "Screenshot");
                 shortcut_row(ui, "Ctrl + Shift + R", "Record / stop");
 
-                ui.with_layout(
-                    egui::Layout::bottom_up(egui::Align::Min),
-                    |ui| {
-                        ui.add_space(8.0);
-                        let appearance_button_width = ui.available_width();
-                        let appearance_icon = if self.dark_mode { "sun" } else { "moon" };
-                        let appearance = self.icon_button(
-                            context,
-                            ui,
-                            appearance_button_width,
-                            34.0,
-                            "appearance_toggle",
-                            appearance_icon,
-                            if self.dark_mode {
-                                "Switch to light appearance"
-                            } else {
-                                "Switch to dark appearance"
-                            },
-                            None,
-                        );
-                        if appearance.clicked() {
-                            self.dark_mode = !self.dark_mode;
-                            apply_theme(context, self.dark_mode);
-                        }
-                        ui.checkbox(&mut self.reduce_motion, "Reduce motion");
-                        ui.label(
-                            egui::RichText::new("Windows · Native Rust")
-                                .size(10.0)
-                                .color(Color32::GRAY),
-                        );
-                    },
-                );
+                ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
+                    ui.add_space(8.0);
+                    let appearance_button_width = ui.available_width();
+                    let appearance_icon = if self.dark_mode { "sun" } else { "moon" };
+                    let appearance = self.icon_button(
+                        context,
+                        ui,
+                        appearance_button_width,
+                        34.0,
+                        "appearance_toggle",
+                        appearance_icon,
+                        if self.dark_mode {
+                            "Switch to light appearance"
+                        } else {
+                            "Switch to dark appearance"
+                        },
+                        None,
+                    );
+                    if appearance.clicked() {
+                        self.dark_mode = !self.dark_mode;
+                        apply_theme(context, self.dark_mode);
+                    }
+                    ui.checkbox(&mut self.reduce_motion, "Reduce motion");
+                    ui.label(
+                        egui::RichText::new("Windows · Native Rust")
+                            .size(10.0)
+                            .color(Color32::GRAY),
+                    );
+                });
             });
 
         egui::TopBottomPanel::top("workspace_header")
@@ -701,28 +706,21 @@ impl RustyRecordsApp {
             .show(context, |ui| {
                 ui.horizontal(|ui| {
                     ui.vertical(|ui| {
-                        ui.label(
-                            egui::RichText::new("Capture")
-                                .size(20.0)
-                                .strong(),
-                        );
+                        ui.label(egui::RichText::new("Capture").size(20.0).strong());
                         ui.label(
                             egui::RichText::new("Screenshots and recordings")
                                 .size(11.0)
                                 .color(Color32::GRAY),
                         );
                     });
-                    ui.with_layout(
-                        egui::Layout::right_to_left(egui::Align::Center),
-                        |ui| {
-                            ui.label(
-                                egui::RichText::new("0.1.0")
-                                    .monospace()
-                                    .size(11.0)
-                                    .color(Color32::GRAY),
-                            );
-                        },
-                    );
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(
+                            egui::RichText::new("0.1.0")
+                                .monospace()
+                                .size(11.0)
+                                .color(Color32::GRAY),
+                        );
+                    });
                 });
             });
 
@@ -734,11 +732,7 @@ impl RustyRecordsApp {
             )
             .show(context, |ui| {
                 ui.add_space(3.0);
-                ui.label(
-                    egui::RichText::new("Create a capture")
-                        .size(23.0)
-                        .strong(),
-                );
+                ui.label(egui::RichText::new("Create a capture").size(23.0).strong());
                 ui.add_space(4.0);
                 ui.label(
                     egui::RichText::new(
@@ -750,95 +744,87 @@ impl RustyRecordsApp {
 
                 ui.add_space(22.0);
                 ui.columns(2, |columns| {
-                    columns[0]
-                        .scope(|ui| {
-                            egui::Frame::default()
-                                .fill(card_fill)
-                                .stroke(Stroke::new(1.0, border))
-                                .inner_margin(egui::Margin::same(18))
-                                .show(ui, |ui| {
-                                    ui.set_min_height(176.0);
-                                    ui.label(
-                                        egui::RichText::new("01")
-                                            .size(11.0)
-                                            .monospace()
-                                            .color(accent),
-                                    );
-                                    ui.add_space(12.0);
-                                    ui.label(
-                                        egui::RichText::new("Screenshot")
-                                            .size(18.0)
-                                            .strong(),
-                                    );
-                                    ui.label(
-                                        egui::RichText::new(
-                                            "Select any region, including areas across displays.",
-                                        )
+                    columns[0].scope(|ui| {
+                        egui::Frame::default()
+                            .fill(card_fill)
+                            .stroke(Stroke::new(1.0, border))
+                            .inner_margin(egui::Margin::same(18))
+                            .show(ui, |ui| {
+                                ui.set_min_height(176.0);
+                                ui.label(
+                                    egui::RichText::new("01")
                                         .size(11.0)
-                                        .color(Color32::GRAY),
-                                    );
-                                    ui.add_space(15.0);
-                                    let button_width = ui.available_width();
-                                    let response = self.icon_button(
-                                        context,
-                                        ui,
-                                        button_width,
-                                        36.0,
-                                        "home_capture",
-                                        "camera",
-                                        "Capture region",
-                                        None,
-                                    );
-                                    if response.clicked() {
-                                        self.begin_selection(context, CaptureIntent::Screenshot);
-                                    }
-                                });
-                        });
+                                        .monospace()
+                                        .color(accent),
+                                );
+                                ui.add_space(12.0);
+                                ui.label(egui::RichText::new("Screenshot").size(18.0).strong());
+                                ui.label(
+                                    egui::RichText::new(
+                                        "Select any region, including areas across displays.",
+                                    )
+                                    .size(11.0)
+                                    .color(Color32::GRAY),
+                                );
+                                ui.add_space(15.0);
+                                let button_width = ui.available_width();
+                                let response = self.icon_button(
+                                    context,
+                                    ui,
+                                    button_width,
+                                    36.0,
+                                    "home_capture",
+                                    "camera",
+                                    "Capture region",
+                                    None,
+                                );
+                                if response.clicked() {
+                                    self.begin_selection(context, CaptureIntent::Screenshot);
+                                }
+                            });
+                    });
 
-                    columns[1]
-                        .scope(|ui| {
-                            egui::Frame::default()
-                                .fill(card_fill)
-                                .stroke(Stroke::new(1.0, border))
-                                .inner_margin(egui::Margin::same(18))
-                                .show(ui, |ui| {
-                                    ui.set_min_height(176.0);
-                                    ui.label(
-                                        egui::RichText::new("02")
-                                            .size(11.0)
-                                            .monospace()
-                                            .color(accent),
-                                    );
-                                    ui.add_space(12.0);
-                                    ui.label(
-                                        egui::RichText::new("Screen recording")
-                                            .size(18.0)
-                                            .strong(),
-                                    );
-                                    ui.label(
-                                        egui::RichText::new(
-                                            "Record a selected area to an H.264 MP4 file.",
-                                        )
+                    columns[1].scope(|ui| {
+                        egui::Frame::default()
+                            .fill(card_fill)
+                            .stroke(Stroke::new(1.0, border))
+                            .inner_margin(egui::Margin::same(18))
+                            .show(ui, |ui| {
+                                ui.set_min_height(176.0);
+                                ui.label(
+                                    egui::RichText::new("02")
                                         .size(11.0)
-                                        .color(Color32::GRAY),
-                                    );
-                                    ui.add_space(15.0);
-                                    let button_width = ui.available_width();
-                                    let response = self.icon_button(
-                                        context,
-                                        ui,
-                                        button_width,
-                                        36.0,
-                                        "home_record",
-                                        "video",
-                                        "Record region",
-                                        Some(self.mode == Mode::Recording),
-                                    );
-                                    if response.clicked() {
-                                        self.begin_selection(context, CaptureIntent::Recording);
-                                    }
-                                });
-                        });
+                                        .monospace()
+                                        .color(accent),
+                                );
+                                ui.add_space(12.0);
+                                ui.label(
+                                    egui::RichText::new("Screen recording").size(18.0).strong(),
+                                );
+                                ui.label(
+                                    egui::RichText::new(
+                                        "Record a selected area to an H.264 MP4 file.",
+                                    )
+                                    .size(11.0)
+                                    .color(Color32::GRAY),
+                                );
+                                ui.add_space(15.0);
+                                let button_width = ui.available_width();
+                                let response = self.icon_button(
+                                    context,
+                                    ui,
+                                    button_width,
+                                    36.0,
+                                    "home_record",
+                                    "video",
+                                    "Record region",
+                                    Some(self.mode == Mode::Recording),
+                                );
+                                if response.clicked() {
+                                    self.begin_selection(context, CaptureIntent::Recording);
+                                }
+                            });
+                    });
                 });
 
                 ui.add_space(23.0);
@@ -856,12 +842,13 @@ impl RustyRecordsApp {
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
                             let status_lower = self.status.to_ascii_lowercase();
-                            let (status_icon, status_color) =
-                                if status_lower.contains("error") || status_lower.contains("failed") {
-                                    ("xSquare", Color32::from_rgb(210, 105, 100))
-                                } else {
-                                    ("checkCircle", ui.visuals().text_color())
-                                };
+                            let (status_icon, status_color) = if status_lower.contains("error")
+                                || status_lower.contains("failed")
+                            {
+                                ("xSquare", Color32::from_rgb(210, 105, 100))
+                            } else {
+                                ("checkCircle", ui.visuals().text_color())
+                            };
                             let (icon_rect, _) =
                                 ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
                             self.icons.draw(
@@ -876,9 +863,7 @@ impl RustyRecordsApp {
                                 status_color,
                                 self.reduce_motion,
                             );
-                            ui.label(
-                                egui::RichText::new(&self.status).size(12.0),
-                            );
+                            ui.label(egui::RichText::new(&self.status).size(12.0));
                         });
                         if let Some(path) = self.last_file.as_ref() {
                             ui.add_space(4.0);
@@ -902,7 +887,7 @@ impl RustyRecordsApp {
             });
     }
 
-    fn show_selection(&mut self, context: &egui::Context, intent: CaptureIntent) {
+    fn show_selection(&mut self, context: &egui::Context) {
         let Some(screen) = self.screen.as_ref() else {
             self.cancel_selection(context);
             return;
@@ -925,7 +910,11 @@ impl RustyRecordsApp {
         let mut selection_canvas = Rect::NOTHING;
 
         egui::CentralPanel::default()
-            .frame(egui::Frame::default().fill(Color32::BLACK).inner_margin(0.0))
+            .frame(
+                egui::Frame::default()
+                    .fill(Color32::BLACK)
+                    .inner_margin(0.0),
+            )
             .show(context, |ui| {
                 let (canvas, response) =
                     ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
@@ -1054,19 +1043,40 @@ impl RustyRecordsApp {
             .show(context, |ui| {
                 ui.horizontal(|ui| {
                     let response = self.icon_button(
-                        context, ui, 76.0, 30.0, "editor_save", "save", "Save", None,
+                        context,
+                        ui,
+                        76.0,
+                        30.0,
+                        "editor_save",
+                        "save",
+                        "Save",
+                        None,
                     );
                     if response.clicked() {
                         self.save_edited_image();
                     }
                     let response = self.icon_button(
-                        context, ui, 76.0, 30.0, "editor_copy", "copy", "Copy", None,
+                        context,
+                        ui,
+                        76.0,
+                        30.0,
+                        "editor_copy",
+                        "copy",
+                        "Copy",
+                        None,
                     );
                     if response.clicked() {
                         self.copy_edited_image();
                     }
                     let response = self.icon_button(
-                        context, ui, 76.0, 30.0, "editor_undo", "refresh", "Undo", None,
+                        context,
+                        ui,
+                        76.0,
+                        30.0,
+                        "editor_undo",
+                        "refresh",
+                        "Undo",
+                        None,
                     );
                     if response.clicked() {
                         self.undo_editor(context);
@@ -1078,10 +1088,8 @@ impl RustyRecordsApp {
                         (EditTool::Pixelate, "Pixelate", "grid"),
                         (EditTool::Crop, "Crop", "crop"),
                     ] {
-                        let response = ui.selectable_label(
-                            self.editor_tool == tool,
-                            format!("       {label}"),
-                        );
+                        let response = ui
+                            .selectable_label(self.editor_tool == tool, format!("       {label}"));
                         self.draw_icon_for_response(
                             context,
                             ui,
@@ -1101,7 +1109,14 @@ impl RustyRecordsApp {
                     }
                     ui.separator();
                     let response = self.icon_button(
-                        context, ui, 78.0, 30.0, "editor_done", "checkCircle", "Done", None,
+                        context,
+                        ui,
+                        78.0,
+                        30.0,
+                        "editor_done",
+                        "checkCircle",
+                        "Done",
+                        None,
                     );
                     if response.clicked() {
                         self.mode = Mode::Home;
@@ -1123,7 +1138,8 @@ impl RustyRecordsApp {
                     .min(available.y / image_size.y)
                     .min(1.0);
                 let display_size = image_size * scale;
-                let (canvas, response) = ui.allocate_exact_size(display_size, Sense::click_and_drag());
+                let (canvas, response) =
+                    ui.allocate_exact_size(display_size, Sense::click_and_drag());
                 let painter = ui.painter_at(canvas);
                 painter.image(
                     texture.id(),
@@ -1149,8 +1165,18 @@ impl RustyRecordsApp {
                             if let (Some(start), Some(image)) =
                                 (self.editor_drag_start, self.editor_image.as_mut())
                             {
-                                let from = editor::canvas_to_image(start, canvas, image.width(), image.height());
-                                let to = editor::canvas_to_image(pointer, canvas, image.width(), image.height());
+                                let from = editor::canvas_to_image(
+                                    start,
+                                    canvas,
+                                    image.width(),
+                                    image.height(),
+                                );
+                                let to = editor::canvas_to_image(
+                                    pointer,
+                                    canvas,
+                                    image.width(),
+                                    image.height(),
+                                );
                                 editor::draw_line(image, from, to, [238, 82, 76, 255], 3);
                                 self.editor_drag_start = Some(pointer);
                                 self.refresh_editor_texture(context);
@@ -1187,8 +1213,12 @@ impl RustyRecordsApp {
                                     self.push_editor_undo();
                                     if let Some(image) = self.editor_image.as_mut() {
                                         match self.editor_tool {
-                                            EditTool::Blur => editor::blur_region(image, region, 7.0),
-                                            EditTool::Pixelate => editor::pixelate_region(image, region, 12),
+                                            EditTool::Blur => {
+                                                editor::blur_region(image, region, 7.0)
+                                            }
+                                            EditTool::Pixelate => {
+                                                editor::pixelate_region(image, region, 12)
+                                            }
                                             EditTool::Crop => editor::crop_to_region(image, region),
                                             EditTool::Pen => {}
                                         }
@@ -1203,9 +1233,7 @@ impl RustyRecordsApp {
                     }
                 }
 
-                if let (Some(start), Some(end)) =
-                    (self.editor_drag_start, self.editor_drag_end)
-                {
+                if let (Some(start), Some(end)) = (self.editor_drag_start, self.editor_drag_end) {
                     let selection = Rect::from_two_pos(start, end);
                     painter.rect_stroke(
                         selection,
@@ -1255,7 +1283,10 @@ impl RustyRecordsApp {
 
         egui::CentralPanel::default()
             .frame(egui::Frame::default().fill(Color32::from_rgba_unmultiplied(
-                28, 31, 36, if self.toolbar_hovered { 245 } else { 135 },
+                28,
+                31,
+                36,
+                if self.toolbar_hovered { 245 } else { 135 },
             )))
             .show(context, |ui| {
                 let text_alpha = if self.toolbar_hovered { 255 } else { 165 };
@@ -1373,14 +1404,9 @@ fn draw_magnifier(
     );
 }
 
-
 fn shortcut_row(ui: &mut egui::Ui, shortcut: &str, description: &str) {
     ui.horizontal(|ui| {
-        ui.label(
-            egui::RichText::new(shortcut)
-                .size(10.0)
-                .monospace(),
-        );
+        ui.label(egui::RichText::new(shortcut).size(10.0).monospace());
     });
     ui.label(
         egui::RichText::new(description)
@@ -1456,13 +1482,15 @@ impl eframe::App for RustyRecordsApp {
 
         if self.mode == Mode::Recording {
             self.toolbar_hovered = crate::platform::cursor_over_app_window();
-            context.send_viewport_cmd(egui::ViewportCommand::MousePassthrough(!self.toolbar_hovered));
+            context.send_viewport_cmd(egui::ViewportCommand::MousePassthrough(
+                !self.toolbar_hovered,
+            ));
         }
 
         match self.mode {
             Mode::Home => self.show_home(context),
             Mode::Preparing(_) => {}
-            Mode::Selecting(intent) => self.show_selection(context, intent),
+            Mode::Selecting(_) => self.show_selection(context),
             Mode::Editing => self.show_editor(context),
             Mode::Recording | Mode::Finishing => self.show_recording_toolbar(context),
         }

@@ -60,13 +60,7 @@ impl IconInstance {
         instance
     }
 
-    fn advance(
-        &mut self,
-        hovered: bool,
-        clicked: bool,
-        active: Option<bool>,
-        reduce_motion: bool,
-    ) {
+    fn advance(&mut self, hovered: bool, clicked: bool, active: Option<bool>, reduce_motion: bool) {
         let now = Instant::now();
         let elapsed = now.duration_since(self.last_tick).as_secs_f32();
         self.last_tick = now;
@@ -248,9 +242,7 @@ fn interaction_for(icon: &str) -> Interaction {
             Interaction::ClickReplay
         }
         "video" | "menu" | "playPause" => Interaction::Toggle,
-        "sun" | "moon" | "arrowRight" | "image" | "penTool" => {
-            Interaction::HoverReplay
-        }
+        "sun" | "moon" | "arrowRight" | "image" | "penTool" => Interaction::HoverReplay,
         "loop" => Interaction::Loop,
         _ => Interaction::Hover,
     }
@@ -298,13 +290,21 @@ fn static_svg(icon: &str) -> Option<egui::ImageSource<'static>> {
         "settings" => Some(egui::include_image!("../assets/useanimations/settings.svg")),
         "sun" => Some(egui::include_image!("../assets/useanimations/sun.svg")),
         "moon" => Some(egui::include_image!("../assets/useanimations/moon.svg")),
-        "checkCircle" => Some(egui::include_image!("../assets/useanimations/checkCircle.svg")),
-        "stopCircle" => Some(egui::include_image!("../assets/useanimations/stopCircle.svg")),
-        "playPause" => Some(egui::include_image!("../assets/useanimations/playPause.svg")),
+        "checkCircle" => Some(egui::include_image!(
+            "../assets/useanimations/checkCircle.svg"
+        )),
+        "stopCircle" => Some(egui::include_image!(
+            "../assets/useanimations/stopCircle.svg"
+        )),
+        "playPause" => Some(egui::include_image!(
+            "../assets/useanimations/playPause.svg"
+        )),
         "menu" => Some(egui::include_image!("../assets/useanimations/menu.svg")),
         "scissors" => Some(egui::include_image!("../assets/useanimations/scissors.svg")),
         "trash" => Some(egui::include_image!("../assets/useanimations/trash.svg")),
-        "arrowRight" => Some(egui::include_image!("../assets/useanimations/arrowRight.svg")),
+        "arrowRight" => Some(egui::include_image!(
+            "../assets/useanimations/arrowRight.svg"
+        )),
         "image" => Some(egui::include_image!("../assets/useanimations/image.svg")),
         "penTool" => Some(egui::include_image!("../assets/useanimations/penTool.svg")),
         "refresh" => Some(egui::include_image!("../assets/useanimations/refresh.svg")),

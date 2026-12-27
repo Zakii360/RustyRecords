@@ -16,7 +16,7 @@ publish or replace a release.
 1. Open **Actions → Windows build and release**.
 2. Select **Run workflow** on `master`.
 3. Enter the release tag, for example `v0.1.0`.
-4. The workflow formats and checks the project, runs tests and Clippy, builds Windows x64,
+4. The workflow checks formatting, runs tests and Clippy, builds Windows x64,
    creates a portable ZIP, calculates a SHA-256 checksum, and creates or updates a prerelease.
 5. Review the release page and download the ZIP to verify its contents before sharing it.
 

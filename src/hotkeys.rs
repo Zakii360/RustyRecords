@@ -66,6 +66,8 @@ impl HotkeyListener {
             }
         };
 
+        Self::set_enabled(true, true);
+
         Ok(Self {
             receiver,
             thread_id,

@@ -148,6 +148,26 @@ mod tests {
     }
 
     #[test]
+    fn crop_keeps_both_edges_of_the_selected_region() {
+        let mut image = RgbaImage::from_fn(4, 4, |x, y| {
+            Rgba([x as u8, y as u8, 0, 255])
+        });
+
+        crop_to_region(
+            &mut image,
+            RectI {
+                left: 1,
+                top: 1,
+                right: 3,
+                bottom: 3,
+            },
+        );
+
+        assert_eq!(image.dimensions(), (2, 2));
+        assert_eq!(image.get_pixel(1, 1), &Rgba([2, 2, 0, 255]));
+    }
+
+    #[test]
     fn pixelation_changes_only_the_requested_region() {
         let mut image = RgbaImage::from_pixel(20, 20, Rgba([0, 0, 0, 255]));
         for y in 4..16 {

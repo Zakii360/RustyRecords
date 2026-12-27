@@ -320,7 +320,7 @@ impl RustyRecordsApp {
             egui::WindowLevel::Normal,
         ));
         context.send_viewport_cmd(egui::ViewportCommand::OuterPosition(pos2(90.0, 90.0)));
-        context.send_viewport_cmd(egui::ViewportCommand::InnerSize(vec2(920.0, 640.0)));
+        context.send_viewport_cmd(egui::ViewportCommand::InnerSize(vec2(1120.0, 760.0)));
         context.send_viewport_cmd(egui::ViewportCommand::Visible(true));
         context.send_viewport_cmd(egui::ViewportCommand::Focus);
     }
@@ -431,7 +431,7 @@ impl RustyRecordsApp {
         context.send_viewport_cmd(egui::ViewportCommand::WindowLevel(
             egui::WindowLevel::Normal,
         ));
-        context.send_viewport_cmd(egui::ViewportCommand::InnerSize(vec2(1000.0, 720.0)));
+        context.send_viewport_cmd(egui::ViewportCommand::InnerSize(vec2(1120.0, 760.0)));
         context.send_viewport_cmd(egui::ViewportCommand::Visible(true));
         context.send_viewport_cmd(egui::ViewportCommand::Focus);
     }

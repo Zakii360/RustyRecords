@@ -220,7 +220,9 @@ impl RustyRecordsApp {
         thread::spawn(move || {
             thread::sleep(Duration::from_millis(180));
             let result = std::panic::catch_unwind(capture_virtual_desktop)
-                .map_err(|_| "Desktop capture failed unexpectedly. RustyRecords is still running.".to_owned())
+                .map_err(|_| {
+                    "Desktop capture failed unexpectedly. RustyRecords is still running.".to_owned()
+                })
                 .and_then(|capture| capture.map_err(|error| format!("{error:#}")));
             let _ = sender.send(result);
             repaint_context.request_repaint();
@@ -645,10 +647,8 @@ impl RustyRecordsApp {
                 ui.horizontal(|ui| {
                     ui.add_sized(
                         [36.0, 36.0],
-                        egui::Image::new(egui::include_image!(
-                            "../assets/brand/rustyrecords.svg"
-                        ))
-                        .fit_to_exact_size(vec2(36.0, 36.0)),
+                        egui::Image::new(egui::include_image!("../assets/brand/rustyrecords.svg"))
+                            .fit_to_exact_size(vec2(36.0, 36.0)),
                     );
 
                     ui.add_space(10.0);
@@ -662,17 +662,14 @@ impl RustyRecordsApp {
                         );
                     });
 
-                    ui.with_layout(
-                        egui::Layout::right_to_left(egui::Align::Center),
-                        |ui| {
-                            ui.label(
-                                egui::RichText::new(format!("v{}", env!("CARGO_PKG_VERSION")))
-                                    .monospace()
-                                    .size(11.0)
-                                    .color(muted),
-                            );
-                        },
-                    );
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(
+                            egui::RichText::new(format!("v{}", env!("CARGO_PKG_VERSION")))
+                                .monospace()
+                                .size(11.0)
+                                .color(muted),
+                        );
+                    });
                 });
             });
 

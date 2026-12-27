@@ -1,7 +1,7 @@
 use semver::Version;
 use std::sync::mpsc::Sender;
 use std::thread;
-use update_rs::{GitHubSource, Release, UpdateManager, RESUME_FLAG};
+use update_rs::{GitHubSource, RESUME_FLAG, Release, UpdateManager};
 
 #[derive(Debug)]
 pub enum UpdateMessage {
@@ -14,8 +14,7 @@ pub enum UpdateMessage {
 
 fn update_manager() -> UpdateManager<GitHubSource> {
     UpdateManager::new(
-        GitHubSource::new("Zakii360/RustyRecords", "RustyRecords.exe")
-            .with_release_tag_prefix("v"),
+        GitHubSource::new("Zakii360/RustyRecords", "RustyRecords.exe").with_release_tag_prefix("v"),
     )
 }
 
@@ -26,9 +25,7 @@ fn create_runtime() -> Result<tokio::runtime::Runtime, String> {
         .map_err(|error| format!("Could not start the update runtime: {error}"))
 }
 
-async fn latest_update(
-    manager: &UpdateManager<GitHubSource>,
-) -> Result<Option<Release>, String> {
+async fn latest_update(manager: &UpdateManager<GitHubSource>) -> Result<Option<Release>, String> {
     let current_version = Version::parse(env!("CARGO_PKG_VERSION"))
         .map_err(|error| format!("The installed application version is invalid: {error}"))?;
 
@@ -38,9 +35,7 @@ async fn latest_update(
         .map_err(|error| format!("GitHub Releases could not be checked: {error}"))?;
 
     Ok(Release::get_latest(releases.iter().filter(|release| {
-        release.get_variant().is_some()
-            && !release.prerelease
-            && release.version > current_version
+        release.get_variant().is_some() && !release.prerelease && release.version > current_version
     }))
     .cloned())
 }
@@ -74,10 +69,9 @@ pub fn install_update(
             let result = create_runtime().and_then(|runtime| {
                 runtime.block_on(async {
                     let manager = update_manager();
-                    let releases = manager
-                        .get_releases()
-                        .await
-                        .map_err(|error| format!("GitHub Releases could not be checked: {error}"))?;
+                    let releases = manager.get_releases().await.map_err(|error| {
+                        format!("GitHub Releases could not be checked: {error}")
+                    })?;
 
                     let release = releases
                         .iter()
@@ -117,7 +111,10 @@ pub fn install_update(
 
 pub fn resume_from_args() -> Result<bool, String> {
     let arguments: Vec<String> = std::env::args().collect();
-    let Some(index) = arguments.iter().position(|argument| argument == RESUME_FLAG) else {
+    let Some(index) = arguments
+        .iter()
+        .position(|argument| argument == RESUME_FLAG)
+    else {
         return Ok(false);
     };
 

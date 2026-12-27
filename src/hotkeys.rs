@@ -1,6 +1,6 @@
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::OnceLock;
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
@@ -63,7 +63,9 @@ impl HotkeyListener {
                 return Err(error);
             }
             Err(error) => {
-                return Err(format!("Windows did not start the keyboard shortcut listener: {error}"));
+                return Err(format!(
+                    "Windows did not start the keyboard shortcut listener: {error}"
+                ));
             }
         };
 
@@ -108,13 +110,7 @@ fn run_hook_thread(ready_sender: mpsc::SyncSender<Result<u32, String>>) {
     let mut message: MSG = unsafe { std::mem::zeroed() };
 
     unsafe {
-        PeekMessageW(
-            &mut message,
-            std::ptr::null_mut(),
-            0,
-            0,
-            PM_NOREMOVE,
-        );
+        PeekMessageW(&mut message, std::ptr::null_mut(), 0, 0, PM_NOREMOVE);
     }
 
     let thread_id = unsafe { GetCurrentThreadId() };
@@ -143,14 +139,7 @@ fn run_hook_thread(ready_sender: mpsc::SyncSender<Result<u32, String>>) {
     }
 
     loop {
-        let result = unsafe {
-            GetMessageW(
-                &mut message,
-                std::ptr::null_mut(),
-                0,
-                0,
-            )
-        };
+        let result = unsafe { GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) };
 
         if result <= 0 || message.message == WM_QUIT {
             break;
@@ -207,13 +196,12 @@ unsafe extern "system" fn low_level_keyboard_proc(
             // cannot launch a second capture overlay behind the selection UI.
             return 1;
         }
-        VK_R
-            if is_down
-                && RECORDING_ENABLED.load(Ordering::Acquire)
-                && (LEFT_CONTROL_DOWN.load(Ordering::Acquire)
-                    || RIGHT_CONTROL_DOWN.load(Ordering::Acquire))
-                && (LEFT_SHIFT_DOWN.load(Ordering::Acquire)
-                    || RIGHT_SHIFT_DOWN.load(Ordering::Acquire)) =>
+        VK_R if is_down
+            && RECORDING_ENABLED.load(Ordering::Acquire)
+            && (LEFT_CONTROL_DOWN.load(Ordering::Acquire)
+                || RIGHT_CONTROL_DOWN.load(Ordering::Acquire))
+            && (LEFT_SHIFT_DOWN.load(Ordering::Acquire)
+                || RIGHT_SHIFT_DOWN.load(Ordering::Acquire)) =>
         {
             if !RECORDING_KEY_DOWN.swap(true, Ordering::AcqRel) {
                 if let Some(sender) = EVENT_SENDER.get() {

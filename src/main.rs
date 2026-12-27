@@ -34,8 +34,8 @@ fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
             .with_title("RustyRecords")
-            .with_inner_size([920.0, 640.0])
-            .with_min_inner_size([760.0, 560.0]),
+            .with_inner_size([1120.0, 760.0])
+            .with_min_inner_size([900.0, 650.0]),
         ..Default::default()
     };
 

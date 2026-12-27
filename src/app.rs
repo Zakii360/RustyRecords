@@ -300,7 +300,7 @@ impl RustyRecordsApp {
             egui::WindowLevel::Normal,
         ));
         context.send_viewport_cmd(egui::ViewportCommand::OuterPosition(pos2(90.0, 90.0)));
-        context.send_viewport_cmd(egui::ViewportCommand::InnerSize(vec2(720.0, 500.0)));
+        context.send_viewport_cmd(egui::ViewportCommand::InnerSize(vec2(920.0, 640.0)));
         context.send_viewport_cmd(egui::ViewportCommand::Visible(true));
         context.send_viewport_cmd(egui::ViewportCommand::Focus);
     }
@@ -840,6 +840,15 @@ impl RustyRecordsApp {
                                     .color(muted),
                             );
                         }
+
+                        ui.add_space(8.0);
+                        ui.separator();
+                        ui.add_space(6.0);
+                        ui.label(
+                            egui::RichText::new(&self.status)
+                                .size(11.0)
+                                .color(muted),
+                        );
                     });
 
                 ui.add_space(20.0);

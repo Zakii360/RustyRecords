@@ -641,6 +641,8 @@ impl RustyRecordsApp {
     }
 
     fn show_home(&mut self, context: &egui::Context) {
+        let mut start_screenshot = false;
+
         let (background, sidebar, surface, raised, border, text, muted, accent) =
             if self.dark_mode {
                 (
@@ -715,7 +717,9 @@ impl RustyRecordsApp {
                 )
                 .fill(raised)
                 .stroke(Stroke::new(1.0, border));
-                ui.add_sized([ui.available_width(), 42.0], capture_button);
+                start_screenshot = ui
+                    .add_sized([ui.available_width(), 42.0], capture_button)
+                    .clicked();
 
                 if self.editor_image.is_some() {
                     ui.add_space(5.0);
@@ -897,7 +901,6 @@ impl RustyRecordsApp {
                         );
                         ui.add_space(10.0);
 
-                        let mut start_screenshot = false;
                         let mut start_recording = false;
 
                         ui.columns(2, |columns| {

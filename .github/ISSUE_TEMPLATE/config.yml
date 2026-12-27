@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and discussion
+    url: https://github.com/Zakii360/RustyRecords/discussions
+    about: Discuss usage, design, and ideas that are not bug reports.
+  - name: Security vulnerability
+    url: https://github.com/Zakii360/RustyRecords/security/advisories/new
+    about: Report security issues privately. Do not open a public issue.

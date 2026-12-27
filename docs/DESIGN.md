@@ -34,6 +34,10 @@ The initial palette uses cool slate surfaces with a muted frost-blue accent. The
 
 ## Motion and interaction
 
+- Controls use locally bundled useAnimations Lottie icons with matching static SVG fallbacks.
+- Hover and click interactions are short and reversible where the icon supports it.
+- A Reduce motion option keeps the interface on static icon states.
+- No animation assets are fetched at runtime.
 - Toolbar controls become interactive when the pointer enters the toolbar window.
 - Outside the toolbar, pointer input passes through to the application underneath.
 - Keep idle toolbar opacity low enough to avoid obscuring content, while preserving readable recording status.

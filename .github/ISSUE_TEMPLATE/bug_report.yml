@@ -1,0 +1,82 @@
+name: Bug report
+description: Report a reproducible problem.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: "Check existing issues first. Do not attach screenshots or recordings containing private information."
+  - type: input
+    id: version
+    attributes:
+      label: RustyRecords version
+      placeholder: "For example, v0.1.0 or commit SHA"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows edition and build
+      placeholder: "For example, Windows 11 24H2, build 26100"
+    validations:
+      required: true
+  - type: input
+    id: rust
+    attributes:
+      label: Rust toolchain
+      placeholder: "For example, stable-x86_64-pc-windows-msvc"
+    validations:
+      required: false
+  - type: input
+    id: displays
+    attributes:
+      label: Display setup
+      description: "Include display count, resolution, and scaling percentage for each display."
+      placeholder: "For example, 2 displays: 2560x1440 at 150%, 1920x1080 at 100%"
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU and driver
+      placeholder: "GPU model and driver version"
+    validations:
+      required: false
+  - type: dropdown
+    id: hdr
+    attributes:
+      label: HDR
+      options:
+        - Not sure
+        - Enabled
+        - Disabled
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include the shortcut, capture mode, and selected area.
+      placeholder: "1. Open RustyRecords..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logs or additional details
+      description: Remove personal paths, window titles, tokens, and other private information.
+    validations:
+      required: false

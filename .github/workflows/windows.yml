@@ -29,8 +29,8 @@ jobs:
       - name: Cache Cargo files
         uses: Swatinem/rust-cache@v2
 
-      - name: Format Rust source
-        run: cargo fmt --all
+      - name: Check Rust formatting
+        run: cargo fmt --all -- --check
 
       - name: Run tests
         run: cargo test --target x86_64-pc-windows-msvc
@@ -51,6 +51,8 @@ jobs:
           New-Item -ItemType Directory -Force -Path package, dist | Out-Null
           Copy-Item target/x86_64-pc-windows-msvc/release/rustyrecords.exe package/
           Copy-Item README.md, LICENSE, THIRD_PARTY_NOTICES.md package/
+          New-Item -ItemType Directory -Force -Path package/assets/useanimations | Out-Null
+          Copy-Item assets/useanimations/LICENSE package/assets/useanimations/
           if (Test-Path docs/DESIGN.md) {
             New-Item -ItemType Directory -Force -Path package/docs | Out-Null
             Copy-Item docs/DESIGN.md package/docs/

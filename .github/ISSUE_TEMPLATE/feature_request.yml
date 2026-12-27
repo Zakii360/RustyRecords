@@ -1,0 +1,33 @@
+name: Feature request
+description: Suggest a capture, recording, or editing improvement.
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem should this solve?
+      description: Describe the task and what currently makes it difficult.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Explain how the feature should work, including relevant shortcuts or settings.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false
+  - type: textarea
+    id: references
+    attributes:
+      label: Screenshots or references
+      description: Do not include private captures or personal information.
+    validations:
+      required: false

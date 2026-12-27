@@ -7,6 +7,8 @@ mod capture;
 #[cfg(windows)]
 mod editor;
 #[cfg(windows)]
+mod icons;
+#[cfg(windows)]
 mod geometry;
 #[cfg(windows)]
 mod platform;

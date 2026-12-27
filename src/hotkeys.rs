@@ -186,18 +186,24 @@ unsafe extern "system" fn low_level_keyboard_proc(
         VK_LSHIFT => LEFT_SHIFT_DOWN.store(is_down, Ordering::Release),
         VK_RSHIFT => RIGHT_SHIFT_DOWN.store(is_down, Ordering::Release),
         VK_SNAPSHOT => {
-            if is_down && !PRINT_SCREEN_DOWN.swap(true, Ordering::AcqRel) {
-                if let Some(sender) = EVENT_SENDER.get() {
-                    let _ = sender.send(HotkeyAction::Screenshot);
+            if is_down {
+                let first_press = !PRINT_SCREEN_DOWN.swap(true, Ordering::AcqRel);
+                if first_press && SCREENSHOT_ENABLED.load(Ordering::Acquire) {
+                    if let Some(sender) = EVENT_SENDER.get() {
+                        let _ = sender.send(HotkeyAction::Screenshot);
+                    }
                 }
             } else if is_up {
                 PRINT_SCREEN_DOWN.store(false, Ordering::Release);
             }
 
+            // RustyRecords owns Print Screen while it is running, so Windows
+            // cannot launch a second capture overlay behind the selection UI.
             return 1;
         }
         VK_R
             if is_down
+                && RECORDING_ENABLED.load(Ordering::Acquire)
                 && (LEFT_CONTROL_DOWN.load(Ordering::Acquire)
                     || RIGHT_CONTROL_DOWN.load(Ordering::Acquire))
                 && (LEFT_SHIFT_DOWN.load(Ordering::Acquire)

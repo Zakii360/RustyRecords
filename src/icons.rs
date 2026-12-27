@@ -195,7 +195,7 @@ impl IconInstance {
 
 #[derive(Default)]
 pub struct AnimatedIcons {
-    instances: HashMap<&'static str, IconInstance>,
+    instances: HashMap<(&'static str, &'static str), IconInstance>,
 }
 
 impl AnimatedIcons {
@@ -214,7 +214,7 @@ impl AnimatedIcons {
     ) {
         let runtime = self
             .instances
-            .entry(instance)
+            .entry((instance, icon))
             .or_insert_with(|| IconInstance::new(icon));
 
         runtime.advance(hovered, clicked, active, reduce_motion);

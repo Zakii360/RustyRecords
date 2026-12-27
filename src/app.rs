@@ -1485,8 +1485,8 @@ impl RustyRecordsApp {
                                 let region = RectI {
                                     left: start.0.min(end.0),
                                     top: start.1.min(end.1),
-                                    right: start.0.max(end.0),
-                                    bottom: start.1.max(end.1),
+                                    right: start.0.max(end.0).saturating_add(1),
+                                    bottom: start.1.max(end.1).saturating_add(1),
                                 };
                                 if region.width() >= 2 && region.height() >= 2 {
                                     self.push_editor_undo();

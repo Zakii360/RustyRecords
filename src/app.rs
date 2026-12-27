@@ -133,9 +133,15 @@ impl RustyRecordsApp {
 
         for event in events {
             match event {
-                HotkeyAction::Screenshot if self.mode == Mode::Home => {
-                    self.begin_selection(context, CaptureIntent::Screenshot);
-                }
+                HotkeyAction::Screenshot => match self.mode {
+                    Mode::Home => self.begin_selection(context, CaptureIntent::Screenshot),
+                    Mode::Editing => {
+                        self.mode = Mode::Home;
+                        self.restore_home_viewport(context);
+                        self.begin_selection(context, CaptureIntent::Screenshot);
+                    }
+                    _ => {}
+                },
                 HotkeyAction::Recording => match self.mode {
                     Mode::Home => self.begin_selection(context, CaptureIntent::Recording),
                     Mode::Recording => self.request_stop(context),
@@ -444,6 +450,7 @@ impl RustyRecordsApp {
     }
 
     fn restore_editor_viewport(&self, context: &egui::Context) {
+        HotkeyListener::set_enabled(true, false);
         context.send_viewport_cmd(egui::ViewportCommand::MousePassthrough(false));
         context.send_viewport_cmd(egui::ViewportCommand::Decorations(true));
         context.send_viewport_cmd(egui::ViewportCommand::WindowLevel(

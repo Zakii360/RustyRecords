@@ -455,21 +455,45 @@ impl RustyRecordsApp {
             return;
         };
 
+        // Keep the original image at full resolution for edits and exports,
+        // but use a bounded preview texture for the editor canvas.
+        let preview = imageops::thumbnail(image, 3840, 2160);
         let color_image = egui::ColorImage::from_rgba_unmultiplied(
-            [image.width() as usize, image.height() as usize],
-            image.as_raw(),
+            [preview.width() as usize, preview.height() as usize],
+            preview.as_raw(),
         );
         self.editor_texture =
             Some(context.load_texture("rustyrecords-editor", color_image, TextureOptions::LINEAR));
     }
 
     fn push_editor_undo(&mut self) {
-        if let Some(image) = self.editor_image.as_ref() {
-            self.editor_undo.push(image.clone());
-            if self.editor_undo.len() > 30 {
-                self.editor_undo.remove(0);
-            }
+        const MAX_UNDO_BYTES: usize = 128 * 1024 * 1024;
+
+        let Some(image) = self.editor_image.as_ref() else {
+            return;
+        };
+
+        let image_bytes = image.as_raw().len();
+        if image_bytes > MAX_UNDO_BYTES {
+            self.editor_undo.clear();
+            self.status = "Undo is unavailable for images this large.".to_owned();
+            return;
         }
+
+        let mut stored_bytes = self
+            .editor_undo
+            .iter()
+            .map(|previous| previous.as_raw().len())
+            .sum::<usize>();
+
+        while stored_bytes + image_bytes > MAX_UNDO_BYTES {
+            if self.editor_undo.is_empty() {
+                break;
+            }
+            stored_bytes -= self.editor_undo.remove(0).as_raw().len();
+        }
+
+        self.editor_undo.push(image.clone());
     }
 
     fn start_recording(&mut self, context: &egui::Context, region: RectI) {
@@ -1399,8 +1423,8 @@ impl RustyRecordsApp {
                                 let region = RectI {
                                     left: start.0.min(end.0),
                                     top: start.1.min(end.1),
-                                    right: start.0.max(end.0),
-                                    bottom: start.1.max(end.1),
+                                    right: start.0.max(end.0).saturating_add(1),
+                                    bottom: start.1.max(end.1).saturating_add(1),
                                 };
                                 if region.width() >= 2 && region.height() >= 2 {
                                     self.push_editor_undo();

@@ -32,9 +32,9 @@ fn main() -> eframe::Result<()> {
     match updates::resume_from_args() {
         Ok(true) => return Ok(()),
         Ok(false) => {}
-        Err(error) => diagnostics::write(&format!(
-            "Could not resume the application update: {error}"
-        )),
+        Err(error) => {
+            diagnostics::write(&format!("Could not resume the application update: {error}"))
+        }
     }
 
     let options = eframe::NativeOptions {

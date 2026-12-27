@@ -887,7 +887,7 @@ impl RustyRecordsApp {
             });
     }
 
-    fn show_selection(&mut self, context: &egui::Context, intent: CaptureIntent) {
+    fn show_selection(&mut self, context: &egui::Context) {
         let Some(screen) = self.screen.as_ref() else {
             self.cancel_selection(context);
             return;
@@ -1490,7 +1490,7 @@ impl eframe::App for RustyRecordsApp {
         match self.mode {
             Mode::Home => self.show_home(context),
             Mode::Preparing(_) => {}
-            Mode::Selecting(intent) => self.show_selection(context, intent),
+            Mode::Selecting(_) => self.show_selection(context),
             Mode::Editing => self.show_editor(context),
             Mode::Recording | Mode::Finishing => self.show_recording_toolbar(context),
         }

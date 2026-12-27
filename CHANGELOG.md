@@ -5,26 +5,28 @@ Changes worth noting are recorded here for each release.
 ## Unreleased
 
 ### Fixed
-- Use XCap's GDI still-image backend instead of the Windows Graphics Capture path for screenshots.
-- Restore the main window with a clear error if display capture stalls for 20 seconds.
-- Report the specific display and error when all screenshot capture attempts fail.
+- Use XCap's default GDI backend for still-image desktop captures.
+- Restore the main window after capture errors and timeouts.
+- Capture monitors one at a time and allocate the combined desktop image fallibly.
+- Bound the selection and editor preview textures to reduce GPU memory use.
+- Limit editor undo history and oversized clipboard copies.
+- Catch recording-worker panics and record local diagnostics.
+- Include the final row and column in editor selections.
+- Keep Print Screen available from the editor without swallowing it while capture is disabled.
+- Restore the editor window to a visible position after selection.
 
 ### Changed
-- Replace the minimal home screen with a sidebar-based capture workspace and a larger default window.
-
+- Replace the old home screen with a focused capture workspace and a separate shortcuts, appearance, and updates panel.
+- Use the light appearance by default, with a dark theme option.
+- Limit virtual-desktop screenshots to 32 million pixels and recording regions to 8.3 million pixels.
+- Save crash logs under %LOCALAPPDATA%\RustyRecords\logs.
 
 ### Added
-- Windows keyboard hook for Print Screen and Ctrl + Shift + R.
-- In-app GitHub release checks and one-click executable updates.
-- Standalone executable alongside the portable ZIP release.
-
-### Changed
-- Reworked the capture workspace around the two primary actions and recent output.
-- Limited virtual-desktop captures to a safer memory budget.
-- Removed release-mode panic aborts and catch panics in the desktop capture worker.
+- A button in the app to open the local diagnostic log folder.
 
 ### Known limitations
-- Region recording is limited to one monitor.
+- Region recording is limited to one display.
 - System audio and microphone recording are not included.
 - Interactive scrolling capture is not connected to the interface.
 - Text, arrow, and numbering annotations and aspect-ratio constraints are not implemented yet.
+- Mixed-DPI monitor layouts still need physical-device testing.

@@ -136,7 +136,7 @@ fn valid_region(image: &image::RgbaImage, region: RectI) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{draw_line, pixelate_region};
+    use super::{crop_to_region, draw_line, pixelate_region};
     use crate::geometry::RectI;
     use image::{Rgba, RgbaImage};
 
@@ -145,6 +145,24 @@ mod tests {
         let mut image = RgbaImage::new(12, 12);
         draw_line(&mut image, (1, 1), (10, 10), [255, 0, 0, 255], 1);
         assert_eq!(image.get_pixel(5, 5), &Rgba([255, 0, 0, 255]));
+    }
+
+    #[test]
+    fn crop_includes_the_last_selected_row_and_column() {
+        let mut image = RgbaImage::from_fn(4, 4, |x, y| Rgba([x as u8, y as u8, 0, 255]));
+
+        crop_to_region(
+            &mut image,
+            RectI {
+                left: 1,
+                top: 1,
+                right: 3,
+                bottom: 3,
+            },
+        );
+
+        assert_eq!(image.dimensions(), (2, 2));
+        assert_eq!(image.get_pixel(1, 1), &Rgba([2, 2, 0, 255]));
     }
 
     #[test]

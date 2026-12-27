@@ -5,6 +5,8 @@ mod app;
 #[cfg(windows)]
 mod capture;
 #[cfg(windows)]
+mod diagnostics;
+#[cfg(windows)]
 mod editor;
 #[cfg(windows)]
 mod geometry;
@@ -25,10 +27,14 @@ mod updates;
 
 #[cfg(windows)]
 fn main() -> eframe::Result<()> {
+    diagnostics::install();
+
     match updates::resume_from_args() {
         Ok(true) => return Ok(()),
         Ok(false) => {}
-        Err(error) => eprintln!("Could not resume the application update: {error}"),
+        Err(error) => {
+            diagnostics::write(&format!("Could not resume the application update: {error}"))
+        }
     }
 
     let options = eframe::NativeOptions {
@@ -39,11 +45,17 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
 
-    eframe::run_native(
+    let result = eframe::run_native(
         "RustyRecords",
         options,
         Box::new(|context| Ok(Box::new(app::RustyRecordsApp::new(context)))),
-    )
+    );
+
+    if let Err(error) = &result {
+        diagnostics::write(&format!("The application window failed: {error}"));
+    }
+
+    result
 }
 
 #[cfg(not(windows))]

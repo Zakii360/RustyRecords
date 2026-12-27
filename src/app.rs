@@ -11,7 +11,7 @@ use eframe::egui::{
     self, Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, StrokeKind, TextureHandle,
     TextureOptions, pos2, vec2,
 };
-use image::RgbaImage;
+use image::{RgbaImage, imageops};
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::thread;
@@ -76,6 +76,10 @@ impl RustyRecordsApp {
             Err(error) => (None, format!("Keyboard shortcuts unavailable: {error}")),
         };
 
+        if let Some(error) = hotkey_status.strip_prefix("Keyboard shortcuts unavailable: ") {
+            crate::diagnostics::write(&format!("Keyboard shortcuts unavailable: {error}"));
+        }
+
         let mut app = Self {
             hotkeys,
             hotkey_status,
@@ -97,7 +101,7 @@ impl RustyRecordsApp {
             toolbar_hovered: false,
             last_file: None,
             status: "Ready".to_owned(),
-            dark_mode: true,
+            dark_mode: false,
             icons: crate::icons::AnimatedIcons::default(),
             reduce_motion: false,
             update_sender,
@@ -129,9 +133,15 @@ impl RustyRecordsApp {
 
         for event in events {
             match event {
-                HotkeyAction::Screenshot if self.mode == Mode::Home => {
-                    self.begin_selection(context, CaptureIntent::Screenshot);
-                }
+                HotkeyAction::Screenshot => match self.mode {
+                    Mode::Home => self.begin_selection(context, CaptureIntent::Screenshot),
+                    Mode::Editing => {
+                        self.mode = Mode::Home;
+                        self.restore_home_viewport(context);
+                        self.begin_selection(context, CaptureIntent::Screenshot);
+                    }
+                    _ => {}
+                },
                 HotkeyAction::Recording => match self.mode {
                     Mode::Home => self.begin_selection(context, CaptureIntent::Recording),
                     Mode::Recording => self.request_stop(context),
@@ -224,7 +234,8 @@ impl RustyRecordsApp {
             thread::sleep(Duration::from_millis(180));
             let result = std::panic::catch_unwind(capture_virtual_desktop)
                 .map_err(|_| {
-                    "Desktop capture failed unexpectedly. RustyRecords is still running.".to_owned()
+                    crate::diagnostics::write("The desktop capture worker panicked.");
+                    "Desktop capture failed unexpectedly. The error was saved to the RustyRecords log.".to_owned()
                 })
                 .and_then(|capture| capture.map_err(|error| format!("{error:#}")));
             let _ = sender.send(result);
@@ -241,17 +252,18 @@ impl RustyRecordsApp {
             Ok(Ok(screen)) => {
                 self.prepare_receiver = None;
                 self.prepare_started = None;
+                // The full-resolution image stays in memory for the final crop.
+                // The selection surface only needs a preview, which keeps GPU uploads
+                // small even on multi-monitor desktops.
+                let preview = imageops::thumbnail(&screen.image, 2560, 1440);
                 let image = egui::ColorImage::from_rgba_unmultiplied(
-                    [
-                        screen.image.width() as usize,
-                        screen.image.height() as usize,
-                    ],
-                    screen.image.as_raw(),
+                    [preview.width() as usize, preview.height() as usize],
+                    preview.as_raw(),
                 );
                 self.screen_texture = Some(context.load_texture(
                     "rustyrecords-desktop",
                     image,
-                    TextureOptions::NEAREST,
+                    TextureOptions::LINEAR,
                 ));
 
                 if let Mode::Preparing(intent) = self.mode {
@@ -263,6 +275,7 @@ impl RustyRecordsApp {
             Ok(Err(error)) => {
                 self.prepare_receiver = None;
                 self.prepare_started = None;
+                crate::diagnostics::write(&format!("Desktop capture failed: {error}"));
                 self.status = error;
                 self.mode = Mode::Home;
                 self.restore_home_viewport(context);
@@ -270,7 +283,10 @@ impl RustyRecordsApp {
             Err(TryRecvError::Disconnected) => {
                 self.prepare_receiver = None;
                 self.prepare_started = None;
-                self.status = "The desktop capture worker stopped unexpectedly".to_owned();
+                self.status = "The desktop capture worker stopped unexpectedly. See the RustyRecords log for details.".to_owned();
+                crate::diagnostics::write(
+                    "The desktop capture worker disconnected without returning a result.",
+                );
                 self.mode = Mode::Home;
                 self.restore_home_viewport(context);
             }
@@ -283,11 +299,13 @@ impl RustyRecordsApp {
                     self.prepare_receiver = None;
                     self.prepare_started = None;
                     self.status = concat!(
-                        "Display capture timed out after 20 seconds. ",
-                        "RustyRecords has been restored. ",
-                        "Check Windows display-capture permissions and try again."
+                        "Display capture timed out. The app is restored. ",
+                        "Check the RustyRecords log before trying again."
                     )
                     .to_owned();
+                    crate::diagnostics::write(
+                        "Desktop capture timed out after 20 seconds. The worker may still be finishing.",
+                    );
                     self.mode = Mode::Home;
                     self.restore_home_viewport(context);
                 }
@@ -412,6 +430,9 @@ impl RustyRecordsApp {
                 match self.editor_image.as_ref().map(storage::copy_to_clipboard) {
                     Some(Ok(())) => self.status = format!("Saved and copied: {}", path.display()),
                     Some(Err(error)) => {
+                        crate::diagnostics::write(&format!(
+                            "Screenshot saved but clipboard copy failed: {error:#}"
+                        ));
                         self.status = format!("Saved: {}. Clipboard: {error:#}", path.display());
                     }
                     None => {}
@@ -420,6 +441,7 @@ impl RustyRecordsApp {
             }
             Err(error) => {
                 self.status = format!("Capture failed: {error:#}");
+                crate::diagnostics::write(&format!("Could not finish the screenshot: {error:#}"));
                 self.mode = Mode::Home;
                 self.restore_home_viewport(context);
             }
@@ -432,10 +454,13 @@ impl RustyRecordsApp {
     }
 
     fn restore_editor_viewport(&self, context: &egui::Context) {
+        HotkeyListener::set_enabled(true, false);
+        context.send_viewport_cmd(egui::ViewportCommand::MousePassthrough(false));
         context.send_viewport_cmd(egui::ViewportCommand::Decorations(true));
         context.send_viewport_cmd(egui::ViewportCommand::WindowLevel(
             egui::WindowLevel::Normal,
         ));
+        context.send_viewport_cmd(egui::ViewportCommand::OuterPosition(pos2(90.0, 90.0)));
         context.send_viewport_cmd(egui::ViewportCommand::InnerSize(vec2(1120.0, 760.0)));
         context.send_viewport_cmd(egui::ViewportCommand::Visible(true));
         context.send_viewport_cmd(egui::ViewportCommand::Focus);
@@ -447,21 +472,57 @@ impl RustyRecordsApp {
             return;
         };
 
+        // Keep the original image at full resolution for edits and exports,
+        // but use a bounded preview texture for the editor canvas.
+        let preview = imageops::thumbnail(image, 3840, 2160);
         let color_image = egui::ColorImage::from_rgba_unmultiplied(
-            [image.width() as usize, image.height() as usize],
-            image.as_raw(),
+            [preview.width() as usize, preview.height() as usize],
+            preview.as_raw(),
         );
         self.editor_texture =
             Some(context.load_texture("rustyrecords-editor", color_image, TextureOptions::LINEAR));
     }
 
     fn push_editor_undo(&mut self) {
-        if let Some(image) = self.editor_image.as_ref() {
-            self.editor_undo.push(image.clone());
-            if self.editor_undo.len() > 30 {
-                self.editor_undo.remove(0);
-            }
+        const MAX_UNDO_BYTES: usize = 128 * 1024 * 1024;
+
+        let Some(image) = self.editor_image.as_ref() else {
+            return;
+        };
+
+        let image_bytes = image.as_raw().len();
+        if image_bytes > MAX_UNDO_BYTES {
+            self.editor_undo.clear();
+            self.status = "Undo is unavailable for images this large.".to_owned();
+            return;
         }
+
+        let mut stored_bytes = self
+            .editor_undo
+            .iter()
+            .map(|previous| previous.as_raw().len())
+            .sum::<usize>();
+
+        while stored_bytes + image_bytes > MAX_UNDO_BYTES {
+            if self.editor_undo.is_empty() {
+                break;
+            }
+            stored_bytes -= self.editor_undo.remove(0).as_raw().len();
+        }
+
+        let mut pixels = Vec::new();
+        if pixels.try_reserve_exact(image_bytes).is_err() {
+            self.status = "There is not enough memory to create an undo snapshot.".to_owned();
+            return;
+        }
+        pixels.extend_from_slice(image.as_raw());
+
+        let Some(snapshot) = RgbaImage::from_raw(image.width(), image.height(), pixels) else {
+            self.status = "Could not create an undo snapshot.".to_owned();
+            return;
+        };
+
+        self.editor_undo.push(snapshot);
     }
 
     fn start_recording(&mut self, context: &egui::Context, region: RectI) {
@@ -535,6 +596,7 @@ impl RustyRecordsApp {
                 context.send_viewport_cmd(egui::ViewportCommand::Visible(true));
             }
             Err(error) => {
+                crate::diagnostics::write(&format!("Could not start recording: {error:#}"));
                 self.status = format!("Could not start recording: {error:#}");
                 self.mode = Mode::Home;
                 self.restore_home_viewport(context);
@@ -584,7 +646,10 @@ impl RustyRecordsApp {
         self.toolbar_hovered = false;
         self.mode = Mode::Home;
         self.status = match error {
-            Some(message) => format!("Recording stopped with an error: {message}"),
+            Some(message) => {
+                crate::diagnostics::write(&format!("Recording stopped with an error: {message}"));
+                format!("Recording stopped with an error: {message}")
+            }
             None => format!("Recording saved: {}", output_path.display()),
         };
         self.restore_home_viewport(context);
@@ -641,48 +706,60 @@ impl RustyRecordsApp {
     }
 
     fn show_home(&mut self, context: &egui::Context) {
-        let (background, sidebar, surface, raised, border, text, muted, accent) =
-            if self.dark_mode {
-                (
-                    Color32::from_rgb(19, 23, 29),
-                    Color32::from_rgb(24, 29, 36),
-                    Color32::from_rgb(29, 36, 45),
-                    Color32::from_rgb(36, 44, 54),
-                    Color32::from_rgb(55, 65, 77),
-                    Color32::from_rgb(235, 240, 245),
-                    Color32::from_rgb(150, 162, 175),
-                    Color32::from_rgb(115, 183, 207),
-                )
-            } else {
-                (
-                    Color32::from_rgb(243, 246, 248),
-                    Color32::from_rgb(249, 251, 252),
-                    Color32::WHITE,
-                    Color32::from_rgb(238, 243, 246),
-                    Color32::from_rgb(218, 226, 232),
-                    Color32::from_rgb(28, 37, 45),
-                    Color32::from_rgb(99, 113, 126),
-                    Color32::from_rgb(46, 112, 139),
-                )
-            };
+        let (
+            background,
+            header,
+            sidebar,
+            surface,
+            raised,
+            border,
+            text,
+            muted,
+            accent,
+            accent_text,
+        ) = if self.dark_mode {
+            (
+                Color32::from_rgb(20, 24, 30),
+                Color32::from_rgb(25, 30, 37),
+                Color32::from_rgb(24, 29, 36),
+                Color32::from_rgb(30, 37, 46),
+                Color32::from_rgb(39, 47, 57),
+                Color32::from_rgb(58, 68, 81),
+                Color32::from_rgb(239, 243, 247),
+                Color32::from_rgb(158, 169, 181),
+                Color32::from_rgb(104, 177, 204),
+                Color32::from_rgb(14, 27, 34),
+            )
+        } else {
+            (
+                Color32::from_rgb(243, 246, 249),
+                Color32::WHITE,
+                Color32::from_rgb(249, 251, 252),
+                Color32::WHITE,
+                Color32::from_rgb(237, 242, 246),
+                Color32::from_rgb(218, 226, 233),
+                Color32::from_rgb(26, 36, 45),
+                Color32::from_rgb(102, 115, 128),
+                Color32::from_rgb(46, 119, 148),
+                Color32::WHITE,
+            )
+        };
 
-        egui::SidePanel::left("workspace_sidebar")
-            .resizable(false)
-            .exact_width(226.0)
+        egui::TopBottomPanel::top("app_header")
             .frame(
                 egui::Frame::default()
-                    .fill(sidebar)
-                    .inner_margin(egui::Margin::same(18))
+                    .fill(header)
+                    .inner_margin(egui::Margin::symmetric(26, 12))
                     .stroke(Stroke::new(1.0, border)),
             )
             .show(context, |ui| {
                 ui.horizontal(|ui| {
                     ui.add_sized(
-                        [38.0, 38.0],
+                        [34.0, 34.0],
                         egui::Image::new(egui::include_image!("../assets/brand/rustyrecords.svg"))
-                            .fit_to_exact_size(vec2(38.0, 38.0)),
+                            .fit_to_exact_size(vec2(34.0, 34.0)),
                     );
-                    ui.add_space(9.0);
+                    ui.add_space(10.0);
                     ui.vertical(|ui| {
                         ui.label(
                             egui::RichText::new("RustyRecords")
@@ -691,172 +768,177 @@ impl RustyRecordsApp {
                                 .color(text),
                         );
                         ui.label(
-                            egui::RichText::new("DESKTOP CAPTURE")
-                                .strong()
-                                .size(9.0)
-                                .color(muted),
-                        );
-                    });
-                });
-
-                ui.add_space(30.0);
-                ui.label(
-                    egui::RichText::new("WORKSPACE")
-                        .strong()
-                        .size(9.0)
-                        .color(muted),
-                );
-                ui.add_space(8.0);
-
-                let capture_button = egui::Button::new(
-                    egui::RichText::new("  Capture")
-                        .strong()
-                        .color(text),
-                )
-                .fill(raised)
-                .stroke(Stroke::new(1.0, border));
-                ui.add_sized([ui.available_width(), 42.0], capture_button);
-
-                if self.editor_image.is_some() {
-                    ui.add_space(5.0);
-                    if ui
-                        .add_sized(
-                            [ui.available_width(), 40.0],
-                            egui::Button::new("  Last screenshot editor")
-                                .fill(sidebar)
-                                .stroke(Stroke::NONE),
-                        )
-                        .clicked()
-                    {
-                        self.mode = Mode::Editing;
-                        self.restore_editor_viewport(context);
-                    }
-                }
-
-                ui.add_space(24.0);
-                ui.label(
-                    egui::RichText::new("KEYBOARD SHORTCUTS")
-                        .strong()
-                        .size(9.0)
-                        .color(muted),
-                );
-                ui.add_space(9.0);
-
-                egui::Frame::default()
-                    .fill(surface)
-                    .stroke(Stroke::new(1.0, border))
-                    .inner_margin(egui::Margin::same(12))
-                    .show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            ui.label(egui::RichText::new("PrtSc").monospace().strong().color(text));
-                            ui.with_layout(
-                                egui::Layout::right_to_left(egui::Align::Center),
-                                |ui| {
-                                    ui.label(
-                                        egui::RichText::new("Screenshot")
-                                            .size(10.0)
-                                            .color(muted),
-                                    );
-                                },
-                            );
-                        });
-                        ui.add_space(9.0);
-                        ui.horizontal(|ui| {
-                            ui.label(
-                                egui::RichText::new("Ctrl + Shift + R")
-                                    .monospace()
-                                    .strong()
-                                    .size(10.0)
-                                    .color(text),
-                            );
-                        });
-                        ui.label(
-                            egui::RichText::new("Start or stop recording")
+                            egui::RichText::new("Screen capture")
                                 .size(10.0)
                                 .color(muted),
                         );
                     });
 
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(
+                            egui::RichText::new(format!("v{}", env!("CARGO_PKG_VERSION")))
+                                .monospace()
+                                .size(10.0)
+                                .color(muted),
+                        );
+                        ui.add_space(18.0);
+                        let ready = self.hotkeys.is_some();
+                        let state_color = if ready {
+                            Color32::from_rgb(62, 166, 119)
+                        } else {
+                            Color32::from_rgb(204, 143, 63)
+                        };
+                        let (dot, _) = ui.allocate_exact_size(vec2(8.0, 8.0), Sense::hover());
+                        ui.painter().circle_filled(dot.center(), 4.0, state_color);
+                        ui.label(
+                            egui::RichText::new(if ready {
+                                "Ready"
+                            } else {
+                                "Shortcuts unavailable"
+                            })
+                            .size(11.0)
+                            .color(muted),
+                        );
+                    });
+                });
+            });
+
+        egui::SidePanel::right("workspace_sidebar")
+            .resizable(false)
+            .exact_width(292.0)
+            .frame(
+                egui::Frame::default()
+                    .fill(sidebar)
+                    .inner_margin(egui::Margin::same(20))
+                    .stroke(Stroke::new(1.0, border)),
+            )
+            .show(context, |ui| {
+                ui.label(
+                    egui::RichText::new("Keyboard shortcuts")
+                        .strong()
+                        .size(16.0)
+                        .color(text),
+                );
+                ui.add_space(14.0);
+                ui.horizontal(|ui| {
+                    ui.label(
+                        egui::RichText::new("Print Screen")
+                            .monospace()
+                            .strong()
+                            .size(10.0)
+                            .color(text),
+                    );
+                });
+                ui.label(
+                    egui::RichText::new("Start a screenshot")
+                        .size(11.0)
+                        .color(muted),
+                );
+                ui.add_space(12.0);
+                ui.label(
+                    egui::RichText::new("Ctrl + Shift + R")
+                        .monospace()
+                        .strong()
+                        .size(10.0)
+                        .color(text),
+                );
+                ui.label(
+                    egui::RichText::new("Start or stop recording")
+                        .size(11.0)
+                        .color(muted),
+                );
+
+                ui.add_space(26.0);
+                ui.separator();
+                ui.add_space(18.0);
+                ui.label(
+                    egui::RichText::new("Appearance")
+                        .strong()
+                        .size(16.0)
+                        .color(text),
+                );
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    if ui.selectable_label(!self.dark_mode, "Light").clicked() && self.dark_mode {
+                        self.dark_mode = false;
+                        apply_theme(context, false);
+                    }
+                    if ui.selectable_label(self.dark_mode, "Dark").clicked() && !self.dark_mode {
+                        self.dark_mode = true;
+                        apply_theme(context, true);
+                    }
+                });
+                ui.checkbox(&mut self.reduce_motion, "Reduce motion");
+
+                ui.add_space(26.0);
+                ui.separator();
+                ui.add_space(18.0);
+                ui.label(
+                    egui::RichText::new("Updates")
+                        .strong()
+                        .size(16.0)
+                        .color(text),
+                );
+                ui.add_space(8.0);
+
+                let update_copy = if self.update_in_progress {
+                    "Installing update…"
+                } else if self.update_available.is_some() {
+                    "A newer version is ready."
+                } else {
+                    self.update_status.as_str()
+                };
+                ui.label(egui::RichText::new(update_copy).size(11.0).color(muted));
+
+                if let Some(version) = self.update_available.clone() {
+                    ui.add_space(10.0);
+                    ui.label(
+                        egui::RichText::new(format!("Version {version}"))
+                            .strong()
+                            .size(12.0)
+                            .color(text),
+                    );
+                    ui.add_space(8.0);
+                    if ui
+                        .add_enabled(
+                            !self.update_in_progress,
+                            egui::Button::new("Update and restart").fill(accent),
+                        )
+                        .clicked()
+                    {
+                        self.install_update(version);
+                    }
+                } else if !self.update_checking
+                    && !self.update_in_progress
+                    && !cfg!(debug_assertions)
+                {
+                    ui.add_space(8.0);
+                    if ui.button("Check again").clicked() {
+                        self.begin_update_check();
+                    }
+                }
+
+                ui.add_space(18.0);
+                if ui.button("Open diagnostic logs").clicked() {
+                    self.status = match crate::diagnostics::open_log_folder() {
+                        Ok(()) => "Opened the RustyRecords diagnostic folder.".to_owned(),
+                        Err(error) => error,
+                    };
+                }
+
                 ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
                     ui.add_space(8.0);
-                    ui.label(
-                        egui::RichText::new(format!("Version {}", env!("CARGO_PKG_VERSION")))
-                            .monospace()
-                            .size(10.0)
-                            .color(muted),
-                    );
-                    ui.add_space(12.0);
-                    ui.separator();
-                    ui.add_space(10.0);
-                    ui.horizontal(|ui| {
-                        if ui.selectable_label(self.dark_mode, "Dark").clicked()
-                            && !self.dark_mode
-                        {
-                            self.dark_mode = true;
-                            apply_theme(context, true);
-                        }
-                        if ui.selectable_label(!self.dark_mode, "Light").clicked()
-                            && self.dark_mode
-                        {
-                            self.dark_mode = false;
-                            apply_theme(context, false);
-                        }
-                    });
-                    ui.checkbox(&mut self.reduce_motion, "Reduce motion");
-                    ui.add_space(10.0);
                     ui.label(
                         egui::RichText::new(&self.hotkey_status)
                             .size(10.0)
                             .color(muted),
                     );
-                });
-            });
-
-        egui::TopBottomPanel::top("workspace_header")
-            .frame(
-                egui::Frame::default()
-                    .fill(sidebar)
-                    .inner_margin(egui::Margin::symmetric(26, 15))
-                    .stroke(Stroke::new(1.0, border)),
-            )
-            .show(context, |ui| {
-                ui.horizontal(|ui| {
-                    ui.vertical(|ui| {
-                        ui.label(
-                            egui::RichText::new("CAPTURE WORKSPACE")
-                                .strong()
-                                .size(9.0)
-                                .color(muted),
-                        );
-                        ui.label(
-                            egui::RichText::new("Your desktop, ready when you are")
-                                .strong()
-                                .size(15.0)
-                                .color(text),
-                        );
-                    });
-
-                    ui.with_layout(
-                        egui::Layout::right_to_left(egui::Align::Center),
-                        |ui| {
-                            let ready_color = if self.hotkeys.is_some() {
-                                Color32::from_rgb(83, 177, 132)
-                            } else {
-                                Color32::from_rgb(216, 159, 83)
-                            };
-                            let (dot, _) = ui.allocate_exact_size(vec2(8.0, 8.0), Sense::hover());
-                            ui.painter().circle_filled(dot.center(), 4.0, ready_color);
-                            ui.label(
-                                egui::RichText::new(if self.hotkeys.is_some() {
-                                    "READY"
-                                } else {
-                                    "SHORTCUTS UNAVAILABLE"
-                                })
-                                .strong()
-                                .size(9.0)
-                                .color(muted),
-                            );
-                        },
+                    ui.add_space(10.0);
+                    ui.label(
+                        egui::RichText::new(format!("Version {}", env!("CARGO_PKG_VERSION")))
+                            .monospace()
+                            .size(10.0)
+                            .color(muted),
                     );
                 });
             });
@@ -865,167 +947,146 @@ impl RustyRecordsApp {
             .frame(
                 egui::Frame::default()
                     .fill(background)
-                    .inner_margin(egui::Margin::same(28)),
+                    .inner_margin(egui::Margin::same(32)),
             )
             .show(context, |ui| {
                 egui::ScrollArea::vertical()
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
-                        ui.set_max_width(1050.0);
+                        ui.set_max_width(850.0);
                         ui.add_space(8.0);
                         ui.label(
-                            egui::RichText::new("What would you like to capture?")
+                            egui::RichText::new("Capture")
                                 .strong()
-                                .size(27.0)
+                                .size(30.0)
                                 .color(text),
                         );
-                        ui.add_space(6.0);
+                        ui.add_space(7.0);
                         ui.label(
                             egui::RichText::new(
-                                "Choose a tool, select an area, and RustyRecords handles the rest.",
+                                "Choose what you want to capture from your desktop.",
                             )
-                            .size(13.0)
+                            .size(14.0)
                             .color(muted),
                         );
 
                         ui.add_space(28.0);
-                        ui.label(
-                            egui::RichText::new("CAPTURE")
-                                .strong()
-                                .size(9.0)
-                                .color(muted),
-                        );
-                        ui.add_space(10.0);
-
                         let mut start_screenshot = false;
-                        let mut start_recording = false;
-
-                        ui.columns(2, |columns| {
-                            columns[0].scope(|ui| {
-                                egui::Frame::default()
-                                    .fill(surface)
-                                    .stroke(Stroke::new(1.0, border))
-                                    .inner_margin(egui::Margin::same(22))
-                                    .show(ui, |ui| {
-                                        ui.set_min_height(222.0);
-                                        ui.label(
-                                            egui::RichText::new("IMAGE")
-                                                .strong()
-                                                .size(9.0)
-                                                .color(accent),
-                                        );
-                                        ui.add_space(17.0);
+                        egui::Frame::default()
+                            .fill(surface)
+                            .stroke(Stroke::new(1.0, border))
+                            .inner_margin(egui::Margin::same(24))
+                            .show(ui, |ui| {
+                                ui.horizontal(|ui| {
+                                    ui.add(
+                                        egui::Image::new(egui::include_image!(
+                                            "../assets/useanimations/camera.svg"
+                                        ))
+                                        .fit_to_exact_size(vec2(46.0, 46.0))
+                                        .tint(accent),
+                                    );
+                                    ui.add_space(16.0);
+                                    ui.vertical(|ui| {
                                         ui.label(
                                             egui::RichText::new("Take a screenshot")
                                                 .strong()
                                                 .size(20.0)
                                                 .color(text),
                                         );
-                                        ui.add_space(7.0);
+                                        ui.add_space(5.0);
                                         ui.label(
                                             egui::RichText::new(
-                                                "Select any part of your desktop. The result is saved as a PNG and copied to your clipboard.",
+                                                "Select any region across your displays. Save it as a PNG and copy it to the clipboard.",
                                             )
                                             .size(12.0)
                                             .color(muted),
                                         );
-                                        ui.add_space(22.0);
-                                        start_screenshot = ui
-                                            .add_sized(
-                                                [ui.available_width(), 42.0],
-                                                egui::Button::new(
-                                                    egui::RichText::new("Select screenshot area")
-                                                        .strong()
-                                                        .color(Color32::from_rgb(17, 30, 39)),
-                                                )
-                                                .fill(accent)
-                                                .stroke(Stroke::NONE),
-                                            )
-                                            .clicked();
-                                        ui.add_space(9.0);
-                                        ui.label(
-                                            egui::RichText::new("Shortcut: Print Screen")
-                                                .monospace()
-                                                .size(10.0)
-                                                .color(muted),
-                                        );
                                     });
-                            });
-
-                            columns[1].scope(|ui| {
-                                egui::Frame::default()
-                                    .fill(surface)
-                                    .stroke(Stroke::new(1.0, border))
-                                    .inner_margin(egui::Margin::same(22))
-                                    .show(ui, |ui| {
-                                        ui.set_min_height(222.0);
-                                        ui.label(
-                                            egui::RichText::new("VIDEO")
+                                });
+                                ui.add_space(20.0);
+                                start_screenshot = ui
+                                    .add_sized(
+                                        [ui.available_width(), 44.0],
+                                        egui::Button::new(
+                                            egui::RichText::new("New screenshot")
                                                 .strong()
-                                                .size(9.0)
-                                                .color(Color32::from_rgb(221, 125, 112)),
-                                        );
-                                        ui.add_space(17.0);
-                                        ui.label(
-                                            egui::RichText::new("Record a region")
-                                                .strong()
-                                                .size(20.0)
-                                                .color(text),
-                                        );
-                                        ui.add_space(7.0);
-                                        ui.label(
-                                            egui::RichText::new(
-                                                "Record a selected area to an H.264 MP4 file. Recording is limited to one display.",
-                                            )
-                                            .size(12.0)
-                                            .color(muted),
-                                        );
-                                        ui.add_space(22.0);
-                                        start_recording = ui
-                                            .add_sized(
-                                                [ui.available_width(), 42.0],
-                                                egui::Button::new(
-                                                    egui::RichText::new("Select recording area")
-                                                        .strong()
-                                                        .color(text),
-                                                )
-                                                .fill(raised)
-                                                .stroke(Stroke::new(1.0, border)),
-                                            )
-                                            .clicked();
-                                        ui.add_space(9.0);
-                                        ui.label(
-                                            egui::RichText::new("Shortcut: Ctrl + Shift + R")
-                                                .monospace()
-                                                .size(10.0)
-                                                .color(muted),
-                                        );
-                                    });
+                                                .color(accent_text),
+                                        )
+                                        .fill(accent)
+                                        .stroke(Stroke::NONE),
+                                    )
+                                    .clicked();
                             });
-                        });
 
                         if start_screenshot {
                             self.begin_selection(context, CaptureIntent::Screenshot);
                         }
+
+                        ui.add_space(14.0);
+                        let mut start_recording = false;
+                        egui::Frame::default()
+                            .fill(raised)
+                            .stroke(Stroke::new(1.0, border))
+                            .inner_margin(egui::Margin::same(18))
+                            .show(ui, |ui| {
+                                ui.horizontal(|ui| {
+                                    ui.add(
+                                        egui::Image::new(egui::include_image!(
+                                            "../assets/useanimations/video.svg"
+                                        ))
+                                        .fit_to_exact_size(vec2(32.0, 32.0))
+                                        .tint(Color32::from_rgb(209, 111, 103)),
+                                    );
+                                    ui.add_space(12.0);
+                                    ui.vertical(|ui| {
+                                        ui.label(
+                                            egui::RichText::new("Record a region")
+                                                .strong()
+                                                .size(16.0)
+                                                .color(text),
+                                        );
+                                        ui.label(
+                                            egui::RichText::new(
+                                                "H.264 video, one display at a time",
+                                            )
+                                            .size(11.0)
+                                            .color(muted),
+                                        );
+                                    });
+                                    ui.with_layout(
+                                        egui::Layout::right_to_left(egui::Align::Center),
+                                        |ui| {
+                                            start_recording = ui
+                                                .add_sized(
+                                                    [142.0, 38.0],
+                                                    egui::Button::new("Record")
+                                                        .stroke(Stroke::new(1.0, border)),
+                                                )
+                                                .clicked();
+                                        },
+                                    );
+                                });
+                            });
+
                         if start_recording {
                             self.begin_selection(context, CaptureIntent::Recording);
                         }
 
-                        ui.add_space(26.0);
-                        ui.columns(2, |columns| {
-                            columns[0].scope(|ui| {
-                                egui::Frame::default()
-                                    .fill(surface)
-                                    .stroke(Stroke::new(1.0, border))
-                                    .inner_margin(egui::Margin::same(17))
-                                    .show(ui, |ui| {
-                                        ui.label(
-                                            egui::RichText::new("RECENT CAPTURE")
-                                                .strong()
-                                                .size(9.0)
-                                                .color(muted),
-                                        );
-                                        ui.add_space(11.0);
+                        ui.add_space(34.0);
+                        ui.label(
+                            egui::RichText::new("Recent capture")
+                                .strong()
+                                .size(17.0)
+                                .color(text),
+                        );
+                        ui.add_space(10.0);
+                        egui::Frame::default()
+                            .fill(surface)
+                            .stroke(Stroke::new(1.0, border))
+                            .inner_margin(egui::Margin::symmetric(18, 15))
+                            .show(ui, |ui| {
+                                ui.horizontal(|ui| {
+                                    ui.vertical(|ui| {
                                         if let Some(path) = self.last_file.as_ref() {
                                             ui.label(
                                                 egui::RichText::new(
@@ -1051,116 +1112,35 @@ impl RustyRecordsApp {
                                                     .size(13.0)
                                                     .color(text),
                                             );
-                                            ui.add_space(4.0);
                                             ui.label(
                                                 egui::RichText::new(
-                                                    "Screenshots and recordings are saved in Pictures/RustyRecords.",
+                                                    "Your latest screenshot or recording will appear here.",
                                                 )
                                                 .size(11.0)
                                                 .color(muted),
                                             );
                                         }
-                                        ui.add_space(12.0);
-                                        ui.separator();
-                                        ui.add_space(8.0);
-                                        ui.label(
-                                            egui::RichText::new(&self.status)
-                                                .size(11.0)
-                                                .color(muted),
-                                        );
                                     });
-                            });
-
-                            columns[1].scope(|ui| {
-                                egui::Frame::default()
-                                    .fill(surface)
-                                    .stroke(Stroke::new(1.0, border))
-                                    .inner_margin(egui::Margin::same(17))
-                                    .show(ui, |ui| {
-                                        ui.label(
-                                            egui::RichText::new("APPLICATION")
-                                                .strong()
-                                                .size(9.0)
-                                                .color(muted),
-                                        );
-                                        ui.add_space(11.0);
-                                        ui.label(
-                                            egui::RichText::new("Updates")
-                                                .strong()
-                                                .size(15.0)
-                                                .color(text),
-                                        );
-                                        ui.add_space(4.0);
-                                        let update_copy = if self.update_in_progress {
-                                            "Installing the update. RustyRecords will restart."
-                                        } else if self.update_available.is_some() {
-                                            "A newer version is ready to install."
-                                        } else {
-                                            self.update_status.as_str()
-                                        };
-                                        ui.label(
-                                            egui::RichText::new(update_copy)
-                                                .size(11.0)
-                                                .color(muted),
-                                        );
-                                        if let Some(version) = self.update_available.clone() {
-                                            ui.add_space(9.0);
-                                            ui.horizontal(|ui| {
-                                                ui.label(
-                                                    egui::RichText::new(format!(
-                                                        "Version {version}"
-                                                    ))
-                                                        .strong()
-                                                        .size(11.0)
-                                                        .color(text),
-                                                );
-                                                if ui
-                                                    .add_enabled(
-                                                        !self.update_in_progress,
-                                                        egui::Button::new("Update and restart")
-                                                            .fill(accent),
-                                                    )
-                                                    .clicked()
-                                                {
-                                                    self.install_update(version);
-                                                }
-                                            });
-                                        } else {
-                                            ui.add_space(9.0);
-                                            if !self.update_checking
-                                                && !self.update_in_progress
-                                                && !cfg!(debug_assertions)
-                                                && ui.button("Check again").clicked()
+                                    ui.with_layout(
+                                        egui::Layout::right_to_left(egui::Align::Center),
+                                        |ui| {
+                                            if self.editor_image.is_some()
+                                                && ui.button("Open editor").clicked()
                                             {
-                                                self.begin_update_check();
+                                                self.mode = Mode::Editing;
+                                                self.restore_editor_viewport(context);
                                             }
-                                        }
-                                    });
-                            });
-                        }
-
-                        ui.add_space(18.0);
-                        egui::Frame::default()
-                            .fill(raised)
-                            .stroke(Stroke::new(1.0, border))
-                            .inner_margin(egui::Margin::symmetric(15, 11))
-                            .show(ui, |ui| {
-                                ui.horizontal(|ui| {
-                                    ui.label(
-                                        egui::RichText::new("TIP")
-                                            .strong()
-                                            .size(9.0)
-                                            .color(accent),
-                                    );
-                                    ui.add_space(8.0);
-                                    ui.label(
-                                        egui::RichText::new(
-                                            "Press Escape to cancel a selection. Press Enter to confirm it.",
-                                        )
-                                        .size(11.0)
-                                        .color(muted),
+                                        },
                                     );
                                 });
+                                ui.add_space(10.0);
+                                ui.separator();
+                                ui.add_space(8.0);
+                                ui.label(
+                                    egui::RichText::new(&self.status)
+                                        .size(11.0)
+                                        .color(muted),
+                                );
                             });
                     });
             });
@@ -1274,13 +1254,14 @@ impl RustyRecordsApp {
                 }
 
                 if let Some(pointer) = response.hover_pos() {
+                    let preview_size = texture.size_vec2();
                     draw_magnifier(
                         &painter,
                         &texture,
                         canvas,
                         pointer,
-                        image_width,
-                        image_height,
+                        preview_size.x,
+                        preview_size.y,
                     );
                 }
 
@@ -1485,8 +1466,8 @@ impl RustyRecordsApp {
                                 let region = RectI {
                                     left: start.0.min(end.0),
                                     top: start.1.min(end.1),
-                                    right: start.0.max(end.0),
-                                    bottom: start.1.max(end.1),
+                                    right: start.0.max(end.0).saturating_add(1),
+                                    bottom: start.1.max(end.1).saturating_add(1),
                                 };
                                 if region.width() >= 2 && region.height() >= 2 {
                                     self.push_editor_undo();

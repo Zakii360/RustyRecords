@@ -5,6 +5,21 @@ Changes worth noting are recorded here for each release.
 ## Unreleased
 
 ### Fixed
+- Use the GDI still-image path for desktop screenshots.
+- Restore the main window when display capture fails or times out.
+- Bound desktop preview and editor texture sizes to reduce GPU memory use.
+- Capture monitors one at a time and cap the total virtual desktop size.
+- Limit editor undo history and large clipboard copies to avoid excessive memory use.
+- Catch recording worker panics and log runtime failures locally.
+- Include the final row and column in editor selections.
+
+### Changed
+- Replace the home screen with a lighter, simpler capture workspace.
+- Use a light appearance by default, with a dark theme option.
+- Record application panics and runtime errors under %LOCALAPPDATA%\\RustyRecords\\logs.
+
+
+### Fixed
 - Use XCap's GDI still-image backend instead of the Windows Graphics Capture path for screenshots.
 - Restore the main window with a clear error if display capture stalls for 20 seconds.
 - Report the specific display and error when all screenshot capture attempts fail.

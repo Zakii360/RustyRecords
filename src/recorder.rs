@@ -1,6 +1,6 @@
 use anyhow::{Context, Result, anyhow, bail};
-use std::path::PathBuf;
 use std::panic::AssertUnwindSafe;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
@@ -61,7 +61,10 @@ impl RecordingSession {
         if let Some(worker) = self.worker.take() {
             if worker.join().is_err() {
                 crate::diagnostics::write("The recording worker exited after a panic.");
-                return Some("The recording worker stopped unexpectedly. See the RustyRecords log.".to_owned());
+                return Some(
+                    "The recording worker stopped unexpectedly. See the RustyRecords log."
+                        .to_owned(),
+                );
             }
         }
 
@@ -120,9 +123,8 @@ pub fn start_recording(
             // Let the selection window leave the desktop before the first frame.
             thread::sleep(Duration::from_millis(140));
 
-            let result = std::panic::catch_unwind(AssertUnwindSafe(|| {
-                RegionCapture::start(settings)
-            }));
+            let result =
+                std::panic::catch_unwind(AssertUnwindSafe(|| RegionCapture::start(settings)));
 
             let error_message = match result {
                 Ok(Ok(())) => None,

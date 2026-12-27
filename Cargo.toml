@@ -14,7 +14,7 @@ arboard = "3.6"
 eframe = { version = "=0.33.3", default-features = false, features = ["default_fonts", "glow"] }
 global-hotkey = "0.11.0"
 image = { version = "0.25.10", default-features = false, features = ["png"] }
-egui_extras = { version = "=0.33.3", default-features = false, features = ["svg"] }
+egui_extras = { version = "=0.38.1", default-features = false, features = ["svg"] }
 rasterlottie = { version = "=0.3.1", default-features = false }
 xcap = { version = "0.11.0", features = ["wgc"] }
 

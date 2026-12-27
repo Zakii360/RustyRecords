@@ -29,6 +29,9 @@ The app checks GitHub Releases when it starts. A newer version appears in the ma
 Select Update and restart to download and install it. update-rs performs the executable handover
 in separate processes and verifies the GitHub SHA-256 asset digest when GitHub provides one.
 
+Versions published before v0.1.1 do not contain the updater and must be replaced manually once.
+After that first update, later stable releases can be installed from inside the app.
+
 Keep portable installations in a folder writable by the current Windows account. Do not place
 the executable under a protected system directory unless it is run with appropriate permissions.
 

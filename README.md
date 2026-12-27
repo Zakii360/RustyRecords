@@ -42,7 +42,7 @@ Open [Releases](https://github.com/Zakii360/RustyRecords/releases). Each release
 - **RustyRecords.exe**: the standalone Windows x64 application.
 - **RustyRecords-windows-x64.zip**: the portable package with the executable, project license, third-party notices, design notes, and bundled asset license.
 
-RustyRecords checks GitHub Releases at startup. When a newer version is available, the app offers **Update and restart**. The new executable is downloaded and installed after selecting that action. Keep the executable in a folder writable by the current Windows account. The build is not code-signed.
+RustyRecords checks GitHub Releases at startup. When a newer stable version is available, the app offers **Update and restart**. The new executable is downloaded and installed after selecting that action. Updates are not installed silently. Builds published before version 0.1.1 do not contain the updater, so they must be replaced manually once with the 0.1.1 executable. Later versions can update in the app. Keep the executable in a folder writable by the current Windows account. The build is not code-signed.
 
 ## Build from source
 

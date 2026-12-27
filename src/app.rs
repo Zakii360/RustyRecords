@@ -76,6 +76,10 @@ impl RustyRecordsApp {
             Err(error) => (None, format!("Keyboard shortcuts unavailable: {error}")),
         };
 
+        if let Some(error) = hotkey_status.strip_prefix("Keyboard shortcuts unavailable: ") {
+            crate::diagnostics::write(&format!("Keyboard shortcuts unavailable: {error}"));
+        }
+
         let mut app = Self {
             hotkeys,
             hotkey_status,
@@ -567,6 +571,7 @@ impl RustyRecordsApp {
                 context.send_viewport_cmd(egui::ViewportCommand::Visible(true));
             }
             Err(error) => {
+                crate::diagnostics::write(&format!("Could not start recording: {error:#}"));
                 self.status = format!("Could not start recording: {error:#}");
                 self.mode = Mode::Home;
                 self.restore_home_viewport(context);
@@ -616,7 +621,10 @@ impl RustyRecordsApp {
         self.toolbar_hovered = false;
         self.mode = Mode::Home;
         self.status = match error {
-            Some(message) => format!("Recording stopped with an error: {message}"),
+            Some(message) => {
+                crate::diagnostics::write(&format!("Recording stopped with an error: {message}"));
+                format!("Recording stopped with an error: {message}")
+            }
             None => format!("Recording saved: {}", output_path.display()),
         };
         self.restore_home_viewport(context);

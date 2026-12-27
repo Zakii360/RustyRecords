@@ -15,7 +15,7 @@ publish or replace a release.
 
 1. Open Actions → Windows build and release.
 2. Select Run workflow on master.
-3. Enter the release tag, for example v0.1.1.
+3. Enter the release tag, for example v0.1.2.
 4. The workflow checks formatting, runs tests and Clippy, and builds Windows x64.
 5. It publishes exactly two assets: RustyRecords.exe and RustyRecords-windows-x64.zip.
 6. Download both assets and verify the executable launches before sharing it.

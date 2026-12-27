@@ -531,7 +531,7 @@ impl RustyRecordsApp {
                 ui.horizontal(|ui| {
                     let logo = egui::Frame::default()
                         .fill(accent)
-                        .inner_margin(egui::Margin::symmetric(9.0, 6.0));
+                        .inner_margin(egui::Margin::symmetric(9, 6));
                     logo.show(ui, |ui| {
                         ui.label(
                             egui::RichText::new("RR")
@@ -562,10 +562,9 @@ impl RustyRecordsApp {
                 );
                 ui.add_space(7.0);
 
-                let navigation_button_width = ui.available_width();
                 if ui
                     .add_sized(
-                        [navigation_button_width, 38.0],
+                        [ui.available_width(), 38.0],
                         egui::Button::new("  Screenshot"),
                     )
                     .clicked()
@@ -573,10 +572,9 @@ impl RustyRecordsApp {
                     self.begin_selection(context, CaptureIntent::Screenshot);
                 }
 
-                let navigation_button_width = ui.available_width();
                 if ui
                     .add_sized(
-                        [navigation_button_width, 38.0],
+                        [ui.available_width(), 38.0],
                         egui::Button::new("  Screen recording"),
                     )
                     .clicked()
@@ -601,9 +599,10 @@ impl RustyRecordsApp {
                     egui::Layout::bottom_up(egui::Align::Min),
                     |ui| {
                         ui.add_space(8.0);
+                        let appearance_button_width = ui.available_width();
                         if ui
                             .add_sized(
-                                [ui.available_width(), 34.0],
+                                [appearance_button_width, 34.0],
                                 egui::Button::new(if self.dark_mode {
                                     "Switch to light appearance"
                                 } else {
@@ -628,7 +627,7 @@ impl RustyRecordsApp {
             .frame(
                 egui::Frame::default()
                     .fill(panel_fill)
-                    .inner_margin(egui::Margin::symmetric(22.0, 14.0))
+                    .inner_margin(egui::Margin::symmetric(22, 14))
                     .stroke(Stroke::new(1.0, border)),
             )
             .show(context, |ui| {
@@ -663,7 +662,7 @@ impl RustyRecordsApp {
             .frame(
                 egui::Frame::default()
                     .fill(panel_fill)
-                    .inner_margin(egui::Margin::same(22.0)),
+                    .inner_margin(egui::Margin::same(22)),
             )
             .show(context, |ui| {
                 ui.add_space(3.0);
@@ -688,7 +687,7 @@ impl RustyRecordsApp {
                             egui::Frame::default()
                                 .fill(card_fill)
                                 .stroke(Stroke::new(1.0, border))
-                                .inner_margin(egui::Margin::same(18.0))
+                                .inner_margin(egui::Margin::same(18))
                                 .show(ui, |ui| {
                                     ui.set_min_height(176.0);
                                     ui.label(
@@ -731,7 +730,7 @@ impl RustyRecordsApp {
                             egui::Frame::default()
                                 .fill(card_fill)
                                 .stroke(Stroke::new(1.0, border))
-                                .inner_margin(egui::Margin::same(18.0))
+                                .inner_margin(egui::Margin::same(18))
                                 .show(ui, |ui| {
                                     ui.set_min_height(176.0);
                                     ui.label(
@@ -781,7 +780,7 @@ impl RustyRecordsApp {
                 egui::Frame::default()
                     .fill(card_fill)
                     .stroke(Stroke::new(1.0, border))
-                    .inner_margin(egui::Margin::same(14.0))
+                    .inner_margin(egui::Margin::same(14))
                     .show(ui, |ui| {
                         ui.label(
                             egui::RichText::new(&self.status)

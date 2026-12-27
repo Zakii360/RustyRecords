@@ -9,6 +9,8 @@ mod editor;
 #[cfg(windows)]
 mod geometry;
 #[cfg(windows)]
+mod hotkeys;
+#[cfg(windows)]
 mod icons;
 #[cfg(windows)]
 mod platform;
@@ -18,14 +20,22 @@ mod recorder;
 pub mod scrolling;
 #[cfg(windows)]
 mod storage;
+#[cfg(windows)]
+mod updates;
 
 #[cfg(windows)]
 fn main() -> eframe::Result<()> {
+    match updates::resume_from_args() {
+        Ok(true) => return Ok(()),
+        Ok(false) => {}
+        Err(error) => eprintln!("Could not resume the application update: {error}"),
+    }
+
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
             .with_title("RustyRecords")
-            .with_inner_size([720.0, 500.0])
-            .with_min_inner_size([560.0, 380.0]),
+            .with_inner_size([920.0, 640.0])
+            .with_min_inner_size([760.0, 560.0]),
         ..Default::default()
     };
 

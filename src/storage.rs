@@ -32,9 +32,7 @@ pub fn copy_to_clipboard(image: &RgbaImage) -> Result<()> {
 
     let pixels = u64::from(image.width()) * u64::from(image.height());
     if pixels > MAX_CLIPBOARD_PIXELS {
-        anyhow::bail!(
-            "This image is too large to copy safely. It was saved to disk instead."
-        );
+        anyhow::bail!("This image is too large to copy safely. It was saved to disk instead.");
     }
 
     let mut clipboard =

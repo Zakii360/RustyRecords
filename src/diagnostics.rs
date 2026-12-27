@@ -14,6 +14,23 @@ pub fn install() {
     }));
 }
 
+pub fn open_log_folder() -> Result<(), String> {
+    let profile = std::env::var_os("LOCALAPPDATA")
+        .ok_or_else(|| "Windows did not provide a local application data folder".to_owned())?;
+    let directory = PathBuf::from(profile)
+        .join("RustyRecords")
+        .join("logs");
+
+    fs::create_dir_all(&directory)
+        .map_err(|error| format!("Could not create the diagnostics folder: {error}"))?;
+
+    std::process::Command::new("explorer.exe")
+        .arg(&directory)
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| format!("Could not open the diagnostics folder: {error}"))
+}
+
 pub fn write(message: &str) {
     let Some(profile) = std::env::var_os("LOCALAPPDATA") else {
         return;

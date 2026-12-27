@@ -93,7 +93,9 @@ pub fn capture_virtual_desktop() -> Result<ScreenCapture> {
         if bounds.is_valid() {
             displays.push((monitor, name, bounds));
         } else {
-            capture_errors.push(format!("{name}: Windows returned invalid display dimensions"));
+            capture_errors.push(format!(
+                "{name}: Windows returned invalid display dimensions"
+            ));
         }
     }
 
@@ -102,10 +104,7 @@ pub fn capture_virtual_desktop() -> Result<ScreenCapture> {
             bail!("Windows did not report any usable displays");
         }
 
-        bail!(
-            "No usable display was found: {}",
-            capture_errors.join("; ")
-        );
+        bail!("No usable display was found: {}", capture_errors.join("; "));
     }
 
     let left = displays
@@ -148,8 +147,12 @@ pub fn capture_virtual_desktop() -> Result<ScreenCapture> {
         );
     }
 
-    let byte_count = usize::try_from(pixels.checked_mul(4).context("Screenshot size overflowed")?)
-        .context("Screenshot is too large for this version of Windows")?;
+    let byte_count = usize::try_from(
+        pixels
+            .checked_mul(4)
+            .context("Screenshot size overflowed")?,
+    )
+    .context("Screenshot is too large for this version of Windows")?;
     let mut bytes = Vec::new();
     bytes
         .try_reserve_exact(byte_count)
@@ -193,7 +196,10 @@ pub fn capture_virtual_desktop() -> Result<ScreenCapture> {
             bail!("No display could be captured");
         }
 
-        bail!("No display could be captured: {}", capture_errors.join("; "));
+        bail!(
+            "No display could be captured: {}",
+            capture_errors.join("; ")
+        );
     }
 
     if !capture_errors.is_empty() {
@@ -215,9 +221,7 @@ fn visible_window_bounds() -> Vec<RectI> {
     let windows = match Window::all() {
         Ok(windows) => windows,
         Err(error) => {
-            crate::diagnostics::write(&format!(
-                "Window snapping is unavailable: {error:#}"
-            ));
+            crate::diagnostics::write(&format!("Window snapping is unavailable: {error:#}"));
             return Vec::new();
         }
     };

@@ -1,57 +1,43 @@
 # Interface design
 
-RustyRecords uses a compact Windows desktop layout. The interface should feel like a focused utility, not a web dashboard or an overloaded control panel.
-
-## Visual direction
-
-The visual direction draws from three Windows applications:
-
-- rustyfiles: restrained Fluent-style hierarchy, quiet surfaces, theme-aware colors, and clear navigation.
-- Argus: Mica-inspired window surfaces, system-accent selection states, strong information hierarchy, and readable data presentation.
-- Smooth: small floating controls, subtle motion, and deliberate pointer interaction.
-
-These are visual references, not source dependencies. No source code, GPUI components, theme files, or assets are copied.
+RustyRecords is a focused Windows desktop utility. The interface should make the two capture actions obvious, keep settings out of the way, and avoid the look of a web dashboard.
 
 ## Layout
 
-- Keep primary capture actions visible in navigation and in the main workspace.
-- Use a stable sidebar, a short page header, and a central work area.
-- Keep controls close to the content they affect.
-- Keep editor tools in one compact toolbar.
-- Preserve the workspace size when images are opened or edited.
-- Prefer straightforward labels and standard keyboard shortcuts over decorative captions.
+- Use a compact title area with the application identity and shortcut status.
+- Keep screenshot capture as the primary action.
+- Keep recording visible as a secondary action directly below it.
+- Put shortcuts, appearance, and update controls in a narrow side panel.
+- Show the latest output and capture status under the primary actions.
+- Keep editor tools in one compact toolbar and preserve the workspace size when opening an image.
+- Do not add navigation items that lead to unfinished screens.
 
-## Color and surfaces
+## Visual direction
 
-- Support dark and light appearances.
-- Use a small number of layered neutral surfaces rather than a different color for every feature.
-- Use the active accent for selection, focus, and the primary action. Do not use it as ambient decoration.
-- Use red for recording status and destructive actions.
-- Maintain readable contrast for selected, hovered, and disabled states.
-- Use Mica where native Windows materials can be applied safely. Keep a solid, theme-aware fallback.
+Use a restrained Windows desktop palette. The default appearance is light, with a dark alternative. Keep surfaces neutral, borders quiet, and the accent reserved for the primary capture action and keyboard focus. Avoid gradients, glows, decorative labels, and oversized empty panels.
 
-The initial palette uses cool slate surfaces with a muted frost-blue accent. The light appearance uses soft neutral surfaces and the same accent family.
+Use the bundled RustyRecords logo and local SVG icons. Do not fetch icons or interface resources at runtime.
 
 ## Motion and interaction
 
-- Controls use locally bundled useAnimations Lottie icons with matching static SVG fallbacks.
-- Hover and click interactions are short and reversible where the icon supports it.
-- A Reduce motion option keeps the interface on static icon states.
-- No animation assets are fetched at runtime.
-- Toolbar controls become interactive when the pointer enters the toolbar window.
-- Outside the toolbar, pointer input passes through to the application underneath.
-- Keep idle toolbar opacity low enough to avoid obscuring content, while preserving readable recording status.
-- Avoid animations on the capture path. Selection geometry and magnifier movement should follow the pointer directly.
-- Use short, restrained transitions for ordinary workspace changes.
-- Do not repaint continuously when nothing is changing unless a native input mechanism requires it.
+- Keep the capture path free of animation.
+- Use the reduced-motion setting for animated editor controls.
+- Keep button labels visible without requiring tooltips.
+- Make capture, cancel, save, copy, and undo available through clear controls and documented shortcuts.
+- Only intercept Print Screen when screenshot capture is available. Pass unrelated keys through to Windows.
 
 ## Capture-specific rules
 
 - The selection overlay must remain visually distinct from the image being captured.
-- Recording controls, hover labels, selection borders, and magnifiers must never be included in recorded frames.
+- Use a downscaled preview for the overlay while keeping the source image at full resolution for the final crop.
+- Keep preview texture and undo memory bounded.
+- Recording controls and selection overlays must not appear in recorded frames.
 - Pixel dimensions refer to physical capture pixels.
-- Snapping should use real window and taskbar bounds, not estimates from cursor movement.
-- Redaction is destructive at export time. Hidden reversible overlays are not accepted as redaction.
+- Do not silently publish partial captures when a display capture fails.
+
+## Diagnostics
+
+Write application panics and runtime errors to the local RustyRecords log folder. Keep the log available through an in-app action so runtime problems can be reported without requiring a console window.
 
 ## Accessibility
 

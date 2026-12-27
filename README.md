@@ -20,7 +20,7 @@ RustyRecords is a native desktop utility for selecting, capturing, editing, and 
 
 ## Features
 
-- Print Screen starts a desktop-wide screenshot selection and is intercepted before the Windows Snipping Tool shortcut.
+- Print Screen starts screenshot selection from the capture workspace or editor.
 - Ctrl + Shift + R starts a recording selection or stops the active recording.
 - Still captures span the virtual desktop, including negative display coordinates.
 - Selection magnifier, pixel dimensions, and snapping to visible top-level windows.
@@ -28,12 +28,13 @@ RustyRecords is a native desktop utility for selecting, capturing, editing, and 
 - Editor tools for pen, blur, pixelation, crop, save, copy, and undo.
 - H.264 MP4 recording of a selected region on one display.
 - Recording controls with capture exclusion and pointer pass-through outside the controls.
-- Locally bundled animated icons with static SVG fallbacks and a reduced-motion option.
-- Dark and light appearances.
+- Locally bundled icons with static SVG fallbacks and a reduced-motion option.
+- Light and dark appearances.
+- Local crash and runtime diagnostics.
 
 ## Interface
 
-The main workspace keeps screenshot and recording actions visible, shows the most recent output, and reports update status. The selection overlay is a separate full-desktop surface. The interface is native egui and does not load remote UI resources.
+The main workspace puts screenshot capture first and keeps recording one action away. Keyboard shortcuts, appearance, and update controls live in a compact side panel. The editor opens in the same workspace size, and the selection overlay uses a bounded preview while retaining the original pixels for saving.
 
 ## Download
 
@@ -65,7 +66,7 @@ The executable is written to target/x86_64-pc-windows-msvc/release/rustyrecords.
 
 | Shortcut | Action |
 |---|---|
-| Print Screen | Start screenshot selection |
+| Print Screen | Start screenshot selection from the capture workspace or editor |
 | Ctrl + Shift + R | Select a recording region or stop the active recording |
 | Enter | Confirm selection |
 | Escape | Cancel selection or leave the editor |
@@ -73,11 +74,12 @@ The executable is written to target/x86_64-pc-windows-msvc/release/rustyrecords.
 | Ctrl + C | Copy the edited image |
 | Ctrl + Z | Undo the last editor action |
 
-RustyRecords installs a low-level Windows keyboard hook while it is running. It intercepts only Print Screen and Ctrl + Shift + R; other keys are passed through to Windows and are not recorded.
+The low-level keyboard hook intercepts Print Screen only while screenshot capture is available. It handles Ctrl + Shift + R for recording and passes unrelated keys through to Windows. The hook does not record typed text.
 
 ## Current limitations
 
-- Region recording must fit on one display.
+- Virtual-desktop screenshots are limited to 32 million pixels to keep memory use bounded.
+- Recording regions are limited to 8.3 million pixels and must fit on one display.
 - System audio and microphone capture are not included.
 - Multi-monitor recording and mixed-DPI layouts need physical-device testing.
 - The recording toolbar uses Windows capture exclusion. Recording is refused if Windows rejects the exclusion request.
@@ -85,9 +87,15 @@ RustyRecords installs a low-level Windows keyboard hook while it is running. It 
 - Scrolling overlap stitching exists as an image-processing primitive. Interactive scrolling capture is not connected to the UI.
 - Text, arrows, numbering stamps, aspect-ratio locks, and non-destructive editor layers are not implemented yet.
 
-## Privacy
+## Diagnostics and privacy
 
-Captures are stored locally in Pictures/RustyRecords. The application has no telemetry and never uploads captures. It makes a network request to GitHub Releases at startup to check for a newer version. The keyboard hook reads only the two documented shortcuts and ignores all other keys. Blur and pixelation modify exported pixels.
+Application panics and runtime errors are written to:
+
+`%LOCALAPPDATA%\RustyRecords\logs\rustyrecords.log`
+
+Use **Open diagnostic logs** in the app to open that folder. A previous log is retained as `rustyrecords.previous.log` when the current log grows beyond 5 MB.
+
+Captures are stored locally in Pictures/RustyRecords. The application has no telemetry and never uploads captures. It makes a network request to GitHub Releases at startup to check for a newer version. Blur and pixelation modify exported pixels.
 
 ## Development
 

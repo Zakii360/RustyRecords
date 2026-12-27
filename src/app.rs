@@ -11,7 +11,7 @@ use eframe::egui::{
     self, Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, StrokeKind, TextureHandle,
     TextureOptions, pos2, vec2,
 };
-use image::RgbaImage;
+use image::{RgbaImage, imageops};
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::thread;
@@ -224,7 +224,8 @@ impl RustyRecordsApp {
             thread::sleep(Duration::from_millis(180));
             let result = std::panic::catch_unwind(capture_virtual_desktop)
                 .map_err(|_| {
-                    "Desktop capture failed unexpectedly. RustyRecords is still running.".to_owned()
+                    crate::diagnostics::write("The desktop capture worker panicked.");
+                    "Desktop capture failed unexpectedly. The error was saved to the RustyRecords log.".to_owned()
                 })
                 .and_then(|capture| capture.map_err(|error| format!("{error:#}")));
             let _ = sender.send(result);
@@ -241,17 +242,18 @@ impl RustyRecordsApp {
             Ok(Ok(screen)) => {
                 self.prepare_receiver = None;
                 self.prepare_started = None;
+                // The full-resolution image stays in memory for the final crop.
+                // The selection surface only needs a preview, which keeps GPU uploads
+                // small even on multi-monitor desktops.
+                let preview = imageops::thumbnail(&screen.image, 2560, 1440);
                 let image = egui::ColorImage::from_rgba_unmultiplied(
-                    [
-                        screen.image.width() as usize,
-                        screen.image.height() as usize,
-                    ],
-                    screen.image.as_raw(),
+                    [preview.width() as usize, preview.height() as usize],
+                    preview.as_raw(),
                 );
                 self.screen_texture = Some(context.load_texture(
                     "rustyrecords-desktop",
                     image,
-                    TextureOptions::NEAREST,
+                    TextureOptions::LINEAR,
                 ));
 
                 if let Mode::Preparing(intent) = self.mode {
@@ -263,6 +265,7 @@ impl RustyRecordsApp {
             Ok(Err(error)) => {
                 self.prepare_receiver = None;
                 self.prepare_started = None;
+                crate::diagnostics::write(&format!("Desktop capture failed: {error}"));
                 self.status = error;
                 self.mode = Mode::Home;
                 self.restore_home_viewport(context);
@@ -270,7 +273,8 @@ impl RustyRecordsApp {
             Err(TryRecvError::Disconnected) => {
                 self.prepare_receiver = None;
                 self.prepare_started = None;
-                self.status = "The desktop capture worker stopped unexpectedly".to_owned();
+                self.status = "The desktop capture worker stopped unexpectedly. See the RustyRecords log for details.".to_owned();
+                crate::diagnostics::write("The desktop capture worker disconnected without returning a result.");
                 self.mode = Mode::Home;
                 self.restore_home_viewport(context);
             }
@@ -283,11 +287,13 @@ impl RustyRecordsApp {
                     self.prepare_receiver = None;
                     self.prepare_started = None;
                     self.status = concat!(
-                        "Display capture timed out after 20 seconds. ",
-                        "RustyRecords has been restored. ",
-                        "Check Windows display-capture permissions and try again."
+                        "Display capture timed out. The app is restored. ",
+                        "Check the RustyRecords log before trying again."
                     )
                     .to_owned();
+                    crate::diagnostics::write(
+                        "Desktop capture timed out after 20 seconds. The worker may still be finishing."
+                    );
                     self.mode = Mode::Home;
                     self.restore_home_viewport(context);
                 }
@@ -412,6 +418,7 @@ impl RustyRecordsApp {
                 match self.editor_image.as_ref().map(storage::copy_to_clipboard) {
                     Some(Ok(())) => self.status = format!("Saved and copied: {}", path.display()),
                     Some(Err(error)) => {
+                        crate::diagnostics::write(&format!("Screenshot saved but clipboard copy failed: {error:#}"));
                         self.status = format!("Saved: {}. Clipboard: {error:#}", path.display());
                     }
                     None => {}
@@ -420,6 +427,7 @@ impl RustyRecordsApp {
             }
             Err(error) => {
                 self.status = format!("Capture failed: {error:#}");
+                crate::diagnostics::write(&format!("Could not finish the screenshot: {error:#}"));
                 self.mode = Mode::Home;
                 self.restore_home_viewport(context);
             }
@@ -1274,13 +1282,14 @@ impl RustyRecordsApp {
                 }
 
                 if let Some(pointer) = response.hover_pos() {
+                    let preview_size = texture.size_vec2();
                     draw_magnifier(
                         &painter,
                         &texture,
                         canvas,
                         pointer,
-                        image_width,
-                        image_height,
+                        preview_size.x,
+                        preview_size.y,
                     );
                 }
 

@@ -1140,7 +1140,7 @@ impl RustyRecordsApp {
                                         }
                                     });
                             });
-                        }
+                        });
 
                         ui.add_space(18.0);
                         egui::Frame::default()

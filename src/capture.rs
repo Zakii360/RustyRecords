@@ -6,7 +6,7 @@ use crate::geometry::RectI;
 
 const MAX_VIRTUAL_WIDTH: u32 = 32_768;
 const MAX_VIRTUAL_HEIGHT: u32 = 32_768;
-const MAX_VIRTUAL_PIXELS: u64 = 220_000_000;
+const MAX_VIRTUAL_PIXELS: u64 = 45_000_000;
 
 pub struct MonitorBounds {
     pub rect: RectI,

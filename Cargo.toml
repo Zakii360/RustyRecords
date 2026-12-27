@@ -1,6 +1,6 @@
 [package]
 name = "rustyrecords"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.95"
 description = "A native Rust screen capture and recording tool for Windows."
@@ -12,11 +12,16 @@ readme = "README.md"
 anyhow = "1.0"
 arboard = "3.6"
 eframe = { version = "=0.33.3", default-features = false, features = ["default_fonts", "glow"] }
-global-hotkey = "0.11.0"
 image = { version = "0.25.10", default-features = false, features = ["png"] }
+semver = "1.0"
+tokio = { version = "1.0", features = ["rt", "time", "net", "io-util", "fs"] }
+update-rs = "=0.4.1"
 egui_extras = { version = "=0.33.3", default-features = false, features = ["svg"] }
 rasterlottie = { version = "=0.3.1", default-features = false }
 xcap = { version = "0.11.0", features = ["wgc"] }
+
+[build-dependencies]
+embed-manifest = "=1.5.1"
 
 [target.'cfg(windows)'.dependencies]
 windows-capture = "2.0.1"
@@ -32,4 +37,3 @@ opt-level = 3
 lto = "thin"
 codegen-units = 1
 strip = "symbols"
-panic = "abort"

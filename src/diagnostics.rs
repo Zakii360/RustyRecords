@@ -6,10 +6,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 pub fn install() {
     std::panic::set_hook(Box::new(|panic| {
-        let message = format!(
-            "Application panic: {panic}\n{}",
-            Backtrace::force_capture()
-        );
+        let message = format!("Application panic: {panic}\n{}", Backtrace::force_capture());
         write(&message);
     }));
 }
@@ -17,9 +14,7 @@ pub fn install() {
 pub fn open_log_folder() -> Result<(), String> {
     let profile = std::env::var_os("LOCALAPPDATA")
         .ok_or_else(|| "Windows did not provide a local application data folder".to_owned())?;
-    let directory = PathBuf::from(profile)
-        .join("RustyRecords")
-        .join("logs");
+    let directory = PathBuf::from(profile).join("RustyRecords").join("logs");
 
     fs::create_dir_all(&directory)
         .map_err(|error| format!("Could not create the diagnostics folder: {error}"))?;

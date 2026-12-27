@@ -7,7 +7,7 @@ on:
         description: "Git tag for the release"
         required: true
         type: string
-        default: "v0.1.1"
+        default: "v0.1.2"
 
 permissions:
   contents: write

@@ -1,5 +1,8 @@
 # RustyRecords
 
+<img width="1920" height="1080" alt="Firefly (7)" src="https://github.com/user-attachments/assets/a8c03aef-92ca-44ab-94c7-9a0bbb0e221c" />
+
+
 A native Rust screen capture and recording application for Windows. The capture path uses Windows APIs directly and the desktop interface is built in Rust.
 
 ## Features

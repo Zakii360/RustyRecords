@@ -933,7 +933,7 @@ impl RustyRecordsApp {
                                             .color(muted),
                                         );
                                         ui.add_space(22.0);
-                                        start_screenshot = ui
+                                        start_screenshot |= ui
                                             .add_sized(
                                                 [ui.available_width(), 42.0],
                                                 egui::Button::new(

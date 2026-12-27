@@ -1,4 +1,5 @@
 use anyhow::{Result, bail};
+use windows_capture::monitor::Monitor;
 use windows_sys::Win32::Foundation::{HWND, POINT, RECT};
 use windows_sys::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONEAREST, MonitorFromPoint};
 use windows_sys::Win32::System::Threading::GetCurrentProcessId;
@@ -6,15 +7,9 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     EnumWindows, FindWindowW, GetCursorPos, GetWindowRect, GetWindowThreadProcessId,
     IsWindowVisible, SetWindowDisplayAffinity,
 };
-use windows_capture::monitor::Monitor;
 
 pub fn monitor_for_point(x: i32, y: i32) -> Result<Monitor> {
-    let handle = unsafe {
-        MonitorFromPoint(
-            POINT { x, y },
-            MONITOR_DEFAULTTONEAREST,
-        )
-    };
+    let handle = unsafe { MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONEAREST) };
 
     if handle.is_null() {
         bail!("Windows could not find a display for the selected area");

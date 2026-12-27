@@ -35,14 +35,7 @@ impl ScreenCapture {
         let x = (region.left - self.bounds.left) as u32;
         let y = (region.top - self.bounds.top) as u32;
 
-        Ok(imageops::crop_imm(
-            &self.image,
-            x,
-            y,
-            region.width(),
-            region.height(),
-        )
-        .to_image())
+        Ok(imageops::crop_imm(&self.image, x, y, region.width(), region.height()).to_image())
     }
 }
 
@@ -84,20 +77,34 @@ pub fn capture_virtual_desktop() -> Result<ScreenCapture> {
         bail!("No display could be captured");
     }
 
-    let left = captured.iter().map(|(rect, _)| rect.left).min().unwrap_or(0);
+    let left = captured
+        .iter()
+        .map(|(rect, _)| rect.left)
+        .min()
+        .unwrap_or(0);
     let top = captured.iter().map(|(rect, _)| rect.top).min().unwrap_or(0);
-    let right = captured.iter().map(|(rect, _)| rect.right).max().unwrap_or(0);
-    let bottom = captured.iter().map(|(rect, _)| rect.bottom).max().unwrap_or(0);
-    let bounds = RectI { left, top, right, bottom };
+    let right = captured
+        .iter()
+        .map(|(rect, _)| rect.right)
+        .max()
+        .unwrap_or(0);
+    let bottom = captured
+        .iter()
+        .map(|(rect, _)| rect.bottom)
+        .max()
+        .unwrap_or(0);
+    let bounds = RectI {
+        left,
+        top,
+        right,
+        bottom,
+    };
 
     let width = bounds.width();
     let height = bounds.height();
     let pixels = u64::from(width) * u64::from(height);
 
-    if width > MAX_VIRTUAL_WIDTH
-        || height > MAX_VIRTUAL_HEIGHT
-        || pixels > MAX_VIRTUAL_PIXELS
-    {
+    if width > MAX_VIRTUAL_WIDTH || height > MAX_VIRTUAL_HEIGHT || pixels > MAX_VIRTUAL_PIXELS {
         bail!("The combined desktop is too large to prepare safely");
     }
 

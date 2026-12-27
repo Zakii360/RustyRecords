@@ -6,6 +6,10 @@ updates:
       interval: weekly
     labels:
       - dependencies
+    ignore:
+      # These crates must be upgraded together with the egui API migration.
+      - dependency-name: eframe
+      - dependency-name: egui_extras
 
   - package-ecosystem: github-actions
     directory: "/"

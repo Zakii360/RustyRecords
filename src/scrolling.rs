@@ -27,9 +27,10 @@ pub fn stitch_vertical(top: &RgbaImage, bottom: &RgbaImage) -> Option<RgbaImage>
             for x in (0..top.width()).step_by(step_x as usize) {
                 let a = top.get_pixel(x, top_y).0;
                 let b = bottom.get_pixel(x, y).0;
-                let difference = i32::from(a[0]) - i32::from(b[0])
-                    + i32::from(a[1]) - i32::from(b[1])
-                    + i32::from(a[2]) - i32::from(b[2]);
+                let difference = i32::from(a[0]) - i32::from(b[0]) + i32::from(a[1])
+                    - i32::from(b[1])
+                    + i32::from(a[2])
+                    - i32::from(b[2]);
                 error += difference.unsigned_abs() as u64;
                 samples += 3;
             }
@@ -50,14 +51,8 @@ pub fn stitch_vertical(top: &RgbaImage, bottom: &RgbaImage) -> Option<RgbaImage>
     let mut output = RgbaImage::new(top.width(), top.height() + remaining_height);
     imageops::replace(&mut output, top, 0, 0);
 
-    let new_part = imageops::crop_imm(
-        bottom,
-        0,
-        best_overlap,
-        bottom.width(),
-        remaining_height,
-    )
-    .to_image();
+    let new_part =
+        imageops::crop_imm(bottom, 0, best_overlap, bottom.width(), remaining_height).to_image();
     imageops::replace(&mut output, &new_part, 0, top.height() as i64);
 
     Some(output)

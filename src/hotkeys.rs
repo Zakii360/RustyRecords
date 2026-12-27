@@ -27,6 +27,7 @@ pub enum HotkeyAction {
 
 static EVENT_SENDER: OnceLock<Sender<HotkeyAction>> = OnceLock::new();
 static PRINT_SCREEN_DOWN: AtomicBool = AtomicBool::new(false);
+static PRINT_SCREEN_CAPTURE_ACTIVE: AtomicBool = AtomicBool::new(false);
 static RECORDING_KEY_DOWN: AtomicBool = AtomicBool::new(false);
 static SCREENSHOT_ENABLED: AtomicBool = AtomicBool::new(false);
 static RECORDING_ENABLED: AtomicBool = AtomicBool::new(false);
@@ -182,18 +183,21 @@ unsafe extern "system" fn low_level_keyboard_proc(
         VK_SNAPSHOT => {
             if is_down {
                 let first_press = !PRINT_SCREEN_DOWN.swap(true, Ordering::AcqRel);
-                if first_press && SCREENSHOT_ENABLED.load(Ordering::Acquire) {
-                    if let Some(sender) = EVENT_SENDER.get() {
-                        let _ = sender.send(HotkeyAction::Screenshot);
+                if SCREENSHOT_ENABLED.load(Ordering::Acquire) {
+                    PRINT_SCREEN_CAPTURE_ACTIVE.store(true, Ordering::Release);
+                    if first_press {
+                        if let Some(sender) = EVENT_SENDER.get() {
+                            let _ = sender.send(HotkeyAction::Screenshot);
+                        }
                     }
+                    return 1;
                 }
             } else if is_up {
                 PRINT_SCREEN_DOWN.store(false, Ordering::Release);
+                if PRINT_SCREEN_CAPTURE_ACTIVE.swap(false, Ordering::AcqRel) {
+                    return 1;
+                }
             }
-
-            // RustyRecords owns Print Screen while it is running, so Windows
-            // cannot launch a second capture overlay behind the selection UI.
-            return 1;
         }
         VK_R if is_down
             && RECORDING_ENABLED.load(Ordering::Acquire)

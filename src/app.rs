@@ -444,10 +444,12 @@ impl RustyRecordsApp {
     }
 
     fn restore_editor_viewport(&self, context: &egui::Context) {
+        context.send_viewport_cmd(egui::ViewportCommand::MousePassthrough(false));
         context.send_viewport_cmd(egui::ViewportCommand::Decorations(true));
         context.send_viewport_cmd(egui::ViewportCommand::WindowLevel(
             egui::WindowLevel::Normal,
         ));
+        context.send_viewport_cmd(egui::ViewportCommand::OuterPosition(pos2(90.0, 90.0)));
         context.send_viewport_cmd(egui::ViewportCommand::InnerSize(vec2(1120.0, 760.0)));
         context.send_viewport_cmd(egui::ViewportCommand::Visible(true));
         context.send_viewport_cmd(egui::ViewportCommand::Focus);
@@ -497,7 +499,19 @@ impl RustyRecordsApp {
             stored_bytes -= self.editor_undo.remove(0).as_raw().len();
         }
 
-        self.editor_undo.push(image.clone());
+        let mut pixels = Vec::new();
+        if pixels.try_reserve_exact(image_bytes).is_err() {
+            self.status = "There is not enough memory to create an undo snapshot.".to_owned();
+            return;
+        }
+        pixels.extend_from_slice(image.as_raw());
+
+        let Some(snapshot) = RgbaImage::from_raw(image.width(), image.height(), pixels) else {
+            self.status = "Could not create an undo snapshot.".to_owned();
+            return;
+        };
+
+        self.editor_undo.push(snapshot);
     }
 
     fn start_recording(&mut self, context: &egui::Context, region: RectI) {

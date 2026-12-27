@@ -895,6 +895,14 @@ impl RustyRecordsApp {
                     }
                 }
 
+                ui.add_space(18.0);
+                if ui.button("Open diagnostic logs").clicked() {
+                    self.status = match crate::diagnostics::open_log_folder() {
+                        Ok(()) => "Opened the RustyRecords diagnostic folder.".to_owned(),
+                        Err(error) => error,
+                    };
+                }
+
                 ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
                     ui.add_space(8.0);
                     ui.label(

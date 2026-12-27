@@ -149,9 +149,7 @@ mod tests {
 
     #[test]
     fn crop_includes_the_last_selected_row_and_column() {
-        let mut image = RgbaImage::from_fn(4, 4, |x, y| {
-            Rgba([x as u8, y as u8, 0, 255])
-        });
+        let mut image = RgbaImage::from_fn(4, 4, |x, y| Rgba([x as u8, y as u8, 0, 255]));
 
         crop_to_region(
             &mut image,

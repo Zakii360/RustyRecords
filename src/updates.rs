@@ -38,7 +38,9 @@ async fn latest_update(
         .map_err(|error| format!("GitHub Releases could not be checked: {error}"))?;
 
     Ok(Release::get_latest(releases.iter().filter(|release| {
-        release.get_variant().is_some() && release.version > current_version
+        release.get_variant().is_some()
+            && !release.prerelease
+            && release.version > current_version
     }))
     .cloned())
 }

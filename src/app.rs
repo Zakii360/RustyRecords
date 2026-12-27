@@ -284,7 +284,9 @@ impl RustyRecordsApp {
                 self.prepare_receiver = None;
                 self.prepare_started = None;
                 self.status = "The desktop capture worker stopped unexpectedly. See the RustyRecords log for details.".to_owned();
-                crate::diagnostics::write("The desktop capture worker disconnected without returning a result.");
+                crate::diagnostics::write(
+                    "The desktop capture worker disconnected without returning a result.",
+                );
                 self.mode = Mode::Home;
                 self.restore_home_viewport(context);
             }
@@ -302,7 +304,7 @@ impl RustyRecordsApp {
                     )
                     .to_owned();
                     crate::diagnostics::write(
-                        "Desktop capture timed out after 20 seconds. The worker may still be finishing."
+                        "Desktop capture timed out after 20 seconds. The worker may still be finishing.",
                     );
                     self.mode = Mode::Home;
                     self.restore_home_viewport(context);
@@ -428,7 +430,9 @@ impl RustyRecordsApp {
                 match self.editor_image.as_ref().map(storage::copy_to_clipboard) {
                     Some(Ok(())) => self.status = format!("Saved and copied: {}", path.display()),
                     Some(Err(error)) => {
-                        crate::diagnostics::write(&format!("Screenshot saved but clipboard copy failed: {error:#}"));
+                        crate::diagnostics::write(&format!(
+                            "Screenshot saved but clipboard copy failed: {error:#}"
+                        ));
                         self.status = format!("Saved: {}. Clipboard: {error:#}", path.display());
                     }
                     None => {}
@@ -702,34 +706,44 @@ impl RustyRecordsApp {
     }
 
     fn show_home(&mut self, context: &egui::Context) {
-        let (background, header, sidebar, surface, raised, border, text, muted, accent, accent_text) =
-            if self.dark_mode {
-                (
-                    Color32::from_rgb(20, 24, 30),
-                    Color32::from_rgb(25, 30, 37),
-                    Color32::from_rgb(24, 29, 36),
-                    Color32::from_rgb(30, 37, 46),
-                    Color32::from_rgb(39, 47, 57),
-                    Color32::from_rgb(58, 68, 81),
-                    Color32::from_rgb(239, 243, 247),
-                    Color32::from_rgb(158, 169, 181),
-                    Color32::from_rgb(104, 177, 204),
-                    Color32::from_rgb(14, 27, 34),
-                )
-            } else {
-                (
-                    Color32::from_rgb(243, 246, 249),
-                    Color32::WHITE,
-                    Color32::from_rgb(249, 251, 252),
-                    Color32::WHITE,
-                    Color32::from_rgb(237, 242, 246),
-                    Color32::from_rgb(218, 226, 233),
-                    Color32::from_rgb(26, 36, 45),
-                    Color32::from_rgb(102, 115, 128),
-                    Color32::from_rgb(46, 119, 148),
-                    Color32::WHITE,
-                )
-            };
+        let (
+            background,
+            header,
+            sidebar,
+            surface,
+            raised,
+            border,
+            text,
+            muted,
+            accent,
+            accent_text,
+        ) = if self.dark_mode {
+            (
+                Color32::from_rgb(20, 24, 30),
+                Color32::from_rgb(25, 30, 37),
+                Color32::from_rgb(24, 29, 36),
+                Color32::from_rgb(30, 37, 46),
+                Color32::from_rgb(39, 47, 57),
+                Color32::from_rgb(58, 68, 81),
+                Color32::from_rgb(239, 243, 247),
+                Color32::from_rgb(158, 169, 181),
+                Color32::from_rgb(104, 177, 204),
+                Color32::from_rgb(14, 27, 34),
+            )
+        } else {
+            (
+                Color32::from_rgb(243, 246, 249),
+                Color32::WHITE,
+                Color32::from_rgb(249, 251, 252),
+                Color32::WHITE,
+                Color32::from_rgb(237, 242, 246),
+                Color32::from_rgb(218, 226, 233),
+                Color32::from_rgb(26, 36, 45),
+                Color32::from_rgb(102, 115, 128),
+                Color32::from_rgb(46, 119, 148),
+                Color32::WHITE,
+            )
+        };
 
         egui::TopBottomPanel::top("app_header")
             .frame(
@@ -760,36 +774,32 @@ impl RustyRecordsApp {
                         );
                     });
 
-                    ui.with_layout(
-                        egui::Layout::right_to_left(egui::Align::Center),
-                        |ui| {
-                            ui.label(
-                                egui::RichText::new(format!("v{}", env!("CARGO_PKG_VERSION")))
-                                    .monospace()
-                                    .size(10.0)
-                                    .color(muted),
-                            );
-                            ui.add_space(18.0);
-                            let ready = self.hotkeys.is_some();
-                            let state_color = if ready {
-                                Color32::from_rgb(62, 166, 119)
-                            } else {
-                                Color32::from_rgb(204, 143, 63)
-                            };
-                            let (dot, _) =
-                                ui.allocate_exact_size(vec2(8.0, 8.0), Sense::hover());
-                            ui.painter().circle_filled(dot.center(), 4.0, state_color);
-                            ui.label(
-                                egui::RichText::new(if ready {
-                                    "Ready"
-                                } else {
-                                    "Shortcuts unavailable"
-                                })
-                                .size(11.0)
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(
+                            egui::RichText::new(format!("v{}", env!("CARGO_PKG_VERSION")))
+                                .monospace()
+                                .size(10.0)
                                 .color(muted),
-                            );
-                        },
-                    );
+                        );
+                        ui.add_space(18.0);
+                        let ready = self.hotkeys.is_some();
+                        let state_color = if ready {
+                            Color32::from_rgb(62, 166, 119)
+                        } else {
+                            Color32::from_rgb(204, 143, 63)
+                        };
+                        let (dot, _) = ui.allocate_exact_size(vec2(8.0, 8.0), Sense::hover());
+                        ui.painter().circle_filled(dot.center(), 4.0, state_color);
+                        ui.label(
+                            egui::RichText::new(if ready {
+                                "Ready"
+                            } else {
+                                "Shortcuts unavailable"
+                            })
+                            .size(11.0)
+                            .color(muted),
+                        );
+                    });
                 });
             });
 
@@ -849,15 +859,11 @@ impl RustyRecordsApp {
                 );
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
-                    if ui.selectable_label(!self.dark_mode, "Light").clicked()
-                        && self.dark_mode
-                    {
+                    if ui.selectable_label(!self.dark_mode, "Light").clicked() && self.dark_mode {
                         self.dark_mode = false;
                         apply_theme(context, false);
                     }
-                    if ui.selectable_label(self.dark_mode, "Dark").clicked()
-                        && !self.dark_mode
-                    {
+                    if ui.selectable_label(self.dark_mode, "Dark").clicked() && !self.dark_mode {
                         self.dark_mode = true;
                         apply_theme(context, true);
                     }
@@ -882,11 +888,7 @@ impl RustyRecordsApp {
                 } else {
                     self.update_status.as_str()
                 };
-                ui.label(
-                    egui::RichText::new(update_copy)
-                        .size(11.0)
-                        .color(muted),
-                );
+                ui.label(egui::RichText::new(update_copy).size(11.0).color(muted));
 
                 if let Some(version) = self.update_available.clone() {
                     ui.add_space(10.0);

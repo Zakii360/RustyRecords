@@ -28,6 +28,15 @@ pub fn save_png(image: &RgbaImage) -> Result<PathBuf> {
 }
 
 pub fn copy_to_clipboard(image: &RgbaImage) -> Result<()> {
+    const MAX_CLIPBOARD_PIXELS: u64 = 16_000_000;
+
+    let pixels = u64::from(image.width()) * u64::from(image.height());
+    if pixels > MAX_CLIPBOARD_PIXELS {
+        anyhow::bail!(
+            "This image is too large to copy safely. It was saved to disk instead."
+        );
+    }
+
     let mut clipboard =
         arboard::Clipboard::new().context("Could not open the Windows clipboard")?;
 

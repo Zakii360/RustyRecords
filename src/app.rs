@@ -55,6 +55,7 @@ pub struct RustyRecordsApp {
     toolbar_hovered: bool,
     last_file: Option<PathBuf>,
     status: String,
+    dark_mode: bool,
 }
 
 impl RustyRecordsApp {
@@ -81,7 +82,10 @@ impl RustyRecordsApp {
             toolbar_hovered: false,
             last_file: None,
             status: "Ready".to_owned(),
+            dark_mode: true,
         };
+
+        apply_theme(&_context.egui_ctx, app.dark_mode);
 
         app.register_hotkeys();
         app
@@ -496,82 +500,312 @@ impl RustyRecordsApp {
     }
 
     fn show_home(&mut self, context: &egui::Context) {
-        egui::CentralPanel::default()
-            .frame(egui::Frame::default().fill(Color32::from_rgb(24, 27, 32)))
+        let (navigation_fill, panel_fill, card_fill, border, accent) = if self.dark_mode {
+            (
+                Color32::from_rgb(29, 34, 42),
+                Color32::from_rgb(24, 29, 36),
+                Color32::from_rgb(36, 43, 52),
+                Color32::from_rgb(54, 63, 74),
+                Color32::from_rgb(140, 196, 216),
+            )
+        } else {
+            (
+                Color32::from_rgb(242, 245, 247),
+                Color32::from_rgb(250, 251, 252),
+                Color32::from_rgb(255, 255, 255),
+                Color32::from_rgb(220, 226, 231),
+                Color32::from_rgb(48, 105, 127),
+            )
+        };
+
+        egui::SidePanel::left("navigation")
+            .exact_width(190.0)
+            .resizable(false)
+            .frame(
+                egui::Frame::default()
+                    .fill(navigation_fill)
+                    .inner_margin(16.0),
+            )
             .show(context, |ui| {
-                ui.add_space(18.0);
+                ui.add_space(5.0);
                 ui.horizontal(|ui| {
-                    ui.heading("RustyRecords");
-                    ui.label(
-                        egui::RichText::new("0.1.0")
-                            .small()
-                            .color(Color32::from_rgb(155, 164, 174)),
-                    );
+                    let logo = egui::Frame::default()
+                        .fill(accent)
+                        .inner_margin(egui::Margin::symmetric(9.0, 6.0));
+                    logo.show(ui, |ui| {
+                        ui.label(
+                            egui::RichText::new("RR")
+                                .strong()
+                                .color(if self.dark_mode {
+                                    Color32::from_rgb(20, 29, 34)
+                                } else {
+                                    Color32::WHITE
+                                }),
+                        );
+                    });
+                    ui.vertical(|ui| {
+                        ui.label(egui::RichText::new("RustyRecords").strong());
+                        ui.label(
+                            egui::RichText::new("CAPTURE WORKSPACE")
+                                .size(9.0)
+                                .color(Color32::GRAY),
+                        );
+                    });
                 });
+
+                ui.add_space(28.0);
                 ui.label(
-                    egui::RichText::new("Native Windows capture. No browser runtime.")
-                        .color(Color32::from_rgb(190, 198, 207)),
+                    egui::RichText::new("CAPTURE")
+                        .size(10.0)
+                        .strong()
+                        .color(Color32::GRAY),
                 );
+                ui.add_space(7.0);
 
-                ui.add_space(24.0);
-                ui.horizontal(|ui| {
-                    if ui
-                        .add_sized([190.0, 44.0], egui::Button::new("Capture a region"))
-                        .clicked()
-                    {
-                        self.begin_selection(context, CaptureIntent::Screenshot);
-                    }
+                let navigation_button_width = ui.available_width();
+                if ui
+                    .add_sized(
+                        [navigation_button_width, 38.0],
+                        egui::Button::new("  Screenshot"),
+                    )
+                    .clicked()
+                {
+                    self.begin_selection(context, CaptureIntent::Screenshot);
+                }
 
-                    if ui
-                        .add_sized([190.0, 44.0], egui::Button::new("Record a region"))
-                        .clicked()
-                    {
-                        self.begin_selection(context, CaptureIntent::Recording);
-                    }
-                });
-
-                ui.add_space(24.0);
-                ui.label(egui::RichText::new("Keyboard shortcuts").strong());
-                ui.horizontal(|ui| {
-                    ui.label("Print Screen");
-                    ui.add_space(12.0);
-                    ui.label("Capture a screenshot");
-                });
-                ui.horizontal(|ui| {
-                    ui.label("Ctrl + Shift + R");
-                    ui.add_space(12.0);
-                    ui.label("Start or stop a recording");
-                });
+                let navigation_button_width = ui.available_width();
+                if ui
+                    .add_sized(
+                        [navigation_button_width, 38.0],
+                        egui::Button::new("  Screen recording"),
+                    )
+                    .clicked()
+                {
+                    self.begin_selection(context, CaptureIntent::Recording);
+                }
 
                 ui.add_space(18.0);
                 ui.separator();
-                ui.label(egui::RichText::new("Status").strong());
-                ui.label(&self.status);
-                if !self.hotkey_status.is_empty() {
-                    ui.add_space(4.0);
-                    ui.label(
-                        egui::RichText::new(&self.hotkey_status)
-                            .color(Color32::from_rgb(191, 178, 130)),
-                    );
-                }
+                ui.add_space(12.0);
+                ui.label(
+                    egui::RichText::new("SHORTCUTS")
+                        .size(10.0)
+                        .strong()
+                        .color(Color32::GRAY),
+                );
+                ui.add_space(7.0);
+                shortcut_row(ui, "Print Screen", "Screenshot");
+                shortcut_row(ui, "Ctrl + Shift + R", "Record / stop");
 
-                if let Some(path) = self.last_file.as_ref() {
-                    ui.add_space(8.0);
-                    ui.label(
-                        egui::RichText::new(format!("Last file: {}", path.display()))
-                            .small()
-                            .color(Color32::from_rgb(160, 170, 181)),
-                    );
-                }
+                ui.with_layout(
+                    egui::Layout::bottom_up(egui::Align::Min),
+                    |ui| {
+                        ui.add_space(8.0);
+                        if ui
+                            .add_sized(
+                                [ui.available_width(), 34.0],
+                                egui::Button::new(if self.dark_mode {
+                                    "Switch to light appearance"
+                                } else {
+                                    "Switch to dark appearance"
+                                }),
+                            )
+                            .clicked()
+                        {
+                            self.dark_mode = !self.dark_mode;
+                            apply_theme(context, self.dark_mode);
+                        }
+                        ui.label(
+                            egui::RichText::new("Windows · Native Rust")
+                                .size(10.0)
+                                .color(Color32::GRAY),
+                        );
+                    },
+                );
+            });
 
-                ui.add_space(16.0);
+        egui::TopBottomPanel::top("workspace_header")
+            .frame(
+                egui::Frame::default()
+                    .fill(panel_fill)
+                    .inner_margin(egui::Margin::symmetric(22.0, 14.0))
+                    .stroke(Stroke::new(1.0, border)),
+            )
+            .show(context, |ui| {
+                ui.horizontal(|ui| {
+                    ui.vertical(|ui| {
+                        ui.label(
+                            egui::RichText::new("Capture")
+                                .size(20.0)
+                                .strong(),
+                        );
+                        ui.label(
+                            egui::RichText::new("Screenshots and recordings")
+                                .size(11.0)
+                                .color(Color32::GRAY),
+                        );
+                    });
+                    ui.with_layout(
+                        egui::Layout::right_to_left(egui::Align::Center),
+                        |ui| {
+                            ui.label(
+                                egui::RichText::new("0.1.0")
+                                    .monospace()
+                                    .size(11.0)
+                                    .color(Color32::GRAY),
+                            );
+                        },
+                    );
+                });
+            });
+
+        egui::CentralPanel::default()
+            .frame(
+                egui::Frame::default()
+                    .fill(panel_fill)
+                    .inner_margin(egui::Margin::same(22.0)),
+            )
+            .show(context, |ui| {
+                ui.add_space(3.0);
+                ui.label(
+                    egui::RichText::new("Create a capture")
+                        .size(23.0)
+                        .strong(),
+                );
+                ui.add_space(4.0);
                 ui.label(
                     egui::RichText::new(
-                        "Screenshots open in the built-in editor. Recordings are MP4 files. Recording currently targets one monitor at a time.",
+                        "Choose a mode. The selection overlay appears directly over the desktop.",
                     )
-                    .small()
-                    .color(Color32::from_rgb(143, 153, 164)),
+                    .size(12.0)
+                    .color(Color32::GRAY),
                 );
+
+                ui.add_space(22.0);
+                ui.columns(2, |columns| {
+                    columns[0]
+                        .scope(|ui| {
+                            egui::Frame::default()
+                                .fill(card_fill)
+                                .stroke(Stroke::new(1.0, border))
+                                .inner_margin(egui::Margin::same(18.0))
+                                .show(ui, |ui| {
+                                    ui.set_min_height(176.0);
+                                    ui.label(
+                                        egui::RichText::new("01")
+                                            .size(11.0)
+                                            .monospace()
+                                            .color(accent),
+                                    );
+                                    ui.add_space(12.0);
+                                    ui.label(
+                                        egui::RichText::new("Screenshot")
+                                            .size(18.0)
+                                            .strong(),
+                                    );
+                                    ui.label(
+                                        egui::RichText::new(
+                                            "Select any region, including areas across displays.",
+                                        )
+                                        .size(11.0)
+                                        .color(Color32::GRAY),
+                                    );
+                                    ui.add_space(15.0);
+                                    if ui
+                                        .add_sized(
+                                            [ui.available_width(), 36.0],
+                                            egui::Button::new("Capture region"),
+                                        )
+                                        .clicked()
+                                    {
+                                        self.begin_selection(
+                                            context,
+                                            CaptureIntent::Screenshot,
+                                        );
+                                    }
+                                });
+                        });
+
+                    columns[1]
+                        .scope(|ui| {
+                            egui::Frame::default()
+                                .fill(card_fill)
+                                .stroke(Stroke::new(1.0, border))
+                                .inner_margin(egui::Margin::same(18.0))
+                                .show(ui, |ui| {
+                                    ui.set_min_height(176.0);
+                                    ui.label(
+                                        egui::RichText::new("02")
+                                            .size(11.0)
+                                            .monospace()
+                                            .color(accent),
+                                    );
+                                    ui.add_space(12.0);
+                                    ui.label(
+                                        egui::RichText::new("Screen recording")
+                                            .size(18.0)
+                                            .strong(),
+                                    );
+                                    ui.label(
+                                        egui::RichText::new(
+                                            "Record a selected area to an H.264 MP4 file.",
+                                        )
+                                        .size(11.0)
+                                        .color(Color32::GRAY),
+                                    );
+                                    ui.add_space(15.0);
+                                    if ui
+                                        .add_sized(
+                                            [ui.available_width(), 36.0],
+                                            egui::Button::new("Record region"),
+                                        )
+                                        .clicked()
+                                    {
+                                        self.begin_selection(
+                                            context,
+                                            CaptureIntent::Recording,
+                                        );
+                                    }
+                                });
+                        });
+                });
+
+                ui.add_space(23.0);
+                ui.label(
+                    egui::RichText::new("ACTIVITY")
+                        .size(10.0)
+                        .strong()
+                        .color(Color32::GRAY),
+                );
+                ui.add_space(8.0);
+                egui::Frame::default()
+                    .fill(card_fill)
+                    .stroke(Stroke::new(1.0, border))
+                    .inner_margin(egui::Margin::same(14.0))
+                    .show(ui, |ui| {
+                        ui.label(
+                            egui::RichText::new(&self.status)
+                                .size(12.0),
+                        );
+                        if let Some(path) = self.last_file.as_ref() {
+                            ui.add_space(4.0);
+                            ui.label(
+                                egui::RichText::new(path.display().to_string())
+                                    .size(10.0)
+                                    .monospace()
+                                    .color(Color32::GRAY),
+                            );
+                        }
+                    });
+
+                if !self.hotkey_status.is_empty() {
+                    ui.add_space(10.0);
+                    ui.label(
+                        egui::RichText::new(&self.hotkey_status)
+                            .size(10.0)
+                            .color(Color32::GRAY),
+                    );
+                }
             });
     }
 
@@ -991,6 +1225,81 @@ fn draw_magnifier(
         [pos2(inner.left(), center.y), pos2(inner.right(), center.y)],
         Stroke::new(1.0, Color32::from_rgb(255, 90, 82)),
     );
+}
+
+
+fn shortcut_row(ui: &mut egui::Ui, shortcut: &str, description: &str) {
+    ui.horizontal(|ui| {
+        ui.label(
+            egui::RichText::new(shortcut)
+                .size(10.0)
+                .monospace(),
+        );
+    });
+    ui.label(
+        egui::RichText::new(description)
+            .size(10.0)
+            .color(Color32::GRAY),
+    );
+    ui.add_space(5.0);
+}
+
+fn apply_theme(context: &egui::Context, dark_mode: bool) {
+    let mut visuals = if dark_mode {
+        egui::Visuals::dark()
+    } else {
+        egui::Visuals::light()
+    };
+
+    let (panel, window, text, muted, accent, border) = if dark_mode {
+        (
+            Color32::from_rgb(24, 29, 36),
+            Color32::from_rgb(29, 34, 42),
+            Color32::from_rgb(232, 237, 241),
+            Color32::from_rgb(151, 163, 174),
+            Color32::from_rgb(140, 196, 216),
+            Color32::from_rgb(54, 63, 74),
+        )
+    } else {
+        (
+            Color32::from_rgb(250, 251, 252),
+            Color32::from_rgb(242, 245, 247),
+            Color32::from_rgb(36, 43, 50),
+            Color32::from_rgb(102, 114, 125),
+            Color32::from_rgb(48, 105, 127),
+            Color32::from_rgb(220, 226, 231),
+        )
+    };
+
+    visuals.panel_fill = panel;
+    visuals.window_fill = window;
+    visuals.extreme_bg_color = if dark_mode {
+        Color32::from_rgb(17, 21, 27)
+    } else {
+        Color32::WHITE
+    };
+    visuals.faint_bg_color = if dark_mode {
+        Color32::from_rgb(31, 37, 45)
+    } else {
+        Color32::from_rgb(245, 247, 249)
+    };
+    visuals.selection.bg_fill = accent.gamma_multiply(0.32);
+    visuals.selection.stroke.color = text;
+    visuals.window_stroke = Stroke::new(1.0, border);
+    visuals.widgets.noninteractive.fg_stroke.color = text;
+    visuals.widgets.inactive.fg_stroke.color = text;
+    visuals.widgets.hovered.fg_stroke.color = text;
+    visuals.widgets.active.fg_stroke.color = text;
+    visuals.widgets.noninteractive.bg_fill = panel;
+    visuals.widgets.inactive.bg_fill = window;
+    visuals.widgets.hovered.bg_fill = accent.gamma_multiply(0.18);
+    visuals.widgets.active.bg_fill = accent.gamma_multiply(0.30);
+    visuals.widgets.noninteractive.weak_bg_fill = muted.gamma_multiply(0.08);
+    visuals.widgets.inactive.weak_bg_fill = muted.gamma_multiply(0.12);
+    visuals.widgets.hovered.weak_bg_fill = accent.gamma_multiply(0.18);
+    visuals.widgets.active.weak_bg_fill = accent.gamma_multiply(0.28);
+
+    context.set_visuals(visuals);
 }
 
 impl eframe::App for RustyRecordsApp {

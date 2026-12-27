@@ -1,23 +1,32 @@
 # RustyRecords
 
-A native Rust screen capture and recording application for Windows. No Electron, no embedded browser, and no web UI.
+A native Rust screen capture and recording application for Windows. The capture path uses Windows APIs directly and the desktop interface is built in Rust.
 
-## Current implementation
+## Features
 
-- Native Rust desktop interface using egui/eframe.
-- Global Print Screen shortcut for area capture.
-- Ctrl + Shift + R to choose a recording region and to stop the active recording.
-- Desktop-wide screenshot capture by enumerating active displays and composing their images, including negative display coordinates.
-- Selection magnifier, pixel dimensions, and edge snapping against visible top-level windows.
+- Global Print Screen shortcut for region capture.
+- Ctrl + Shift + R to select a recording region and stop the active recording.
+- Desktop-wide screenshot capture across the Windows virtual desktop, including negative display coordinates.
+- Selection magnifier, pixel dimensions, and snapping against visible top-level windows.
 - PNG export and clipboard copying.
-- Initial image editor with pen, blur, pixelation, crop, save, copy, and undo.
-- MP4 recording of a region on one monitor using Windows Graphics Capture and Media Foundation.
-- The recording toolbar is marked with WDA_EXCLUDEFROMCAPTURE before capture begins. The recorder refuses to start when Windows cannot apply the exclusion.
-- The floating toolbar becomes mouse-pass-through while the pointer is outside it, and its background and text become less prominent. Its native-window hit testing is polled so the controls can become interactive when the pointer returns.
-- A vertical overlap stitcher with a unit test is included as the base for scrolling capture.
-- GitHub Actions builds are manual only.
+- Image editor with pen, blur, pixelation, crop, save, copy, and undo.
+- MP4 recording of a selected region on one monitor using Windows Graphics Capture and Media Foundation.
+- Recording toolbar with capture exclusion, pointer pass-through outside its controls, and reduced idle emphasis.
+- Vertical overlap stitching primitive for scrolling-capture development.
 
-This is an initial implementation, not a claim that all advanced features are finished. It has not yet been tested on a physical Windows multi-monitor setup in this environment.
+RustyRecords is under active development. The current implementation has not yet been validated across a physical multi-monitor Windows test matrix.
+
+## Interface design
+
+The interface combines a compact Windows desktop workspace with separated capture actions, a restrained dark/light palette, and layered surfaces. The layout uses persistent navigation, a focused work area, compact shortcut hints, and visible status information. Floating recording controls remain secondary until the pointer enters their window.
+
+The visual direction takes cues from three open-source Windows applications:
+
+- [rustyfiles](https://github.com/gelenmedya/rustyfiles): restrained Fluent-style composition, navigation hierarchy, and theme-aware surfaces.
+- [Argus](https://github.com/Ray-lea/Argus): Mica-inspired surfaces, system-accent selection states, compact information hierarchy, and readable data presentation.
+- [Smooth](https://github.com/fursonek/smooth): quiet floating controls, subtle motion, and deliberate pointer-interaction behavior.
+
+These are design references only. No source files, GPUI components, theme files, or visual assets from these projects are included. The design principles are documented in [DESIGN.md](docs/DESIGN.md) and attribution is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Build
 
@@ -34,9 +43,9 @@ rustup target add x86_64-pc-windows-msvc
 cargo build --release --target x86_64-pc-windows-msvc
 ~~~
 
-The executable is at target/x86_64-pc-windows-msvc/release/rustyrecords.exe.
+The executable is written to target/x86_64-pc-windows-msvc/release/rustyrecords.exe.
 
-Run the Windows build workflow manually from the Actions tab to run formatting, tests, Clippy, and a release build.
+The Windows build and release workflow is manually triggered. It formats the source, runs tests and Clippy, builds the release executable, creates a portable ZIP, calculates its SHA-256 checksum, and creates or updates the specified GitHub Release.
 
 ## Shortcuts
 
@@ -50,24 +59,24 @@ Run the Windows build workflow manually from the Actions tab to run formatting, 
 | Ctrl + C | Copy the edited image |
 | Ctrl + Z | Undo the last editor action |
 
-Windows may reserve Print Screen for Snipping Tool. Open Settings → Accessibility → Keyboard and turn off **Use the Print Screen button to open screen snipping**. Restart RustyRecords afterwards.
+Windows may reserve Print Screen for Snipping Tool. The system shortcut may need to be disabled under Settings → Accessibility → Keyboard.
 
 ## Capture behavior and current limits
 
-- Still screenshots can span the combined virtual desktop. This includes three or more displays when Windows and the display drivers expose them correctly.
-- Region recording currently must fit inside one monitor. Multi-monitor recording requires synchronized capture sessions and a compositor and is not represented as complete.
-- The recorder currently produces MP4 video with the system cursor. System audio and microphone capture are not included in this initial implementation.
-- The toolbar exclusion uses SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE). This must be validated with real Windows Graphics Capture and DXGI test recordings. If Windows rejects the request, recording is not started.
-- The selection overlay maps the composed desktop image to one native viewport. Mixed-DPI layouts need physical-device testing before being described as fully supported.
-- Window snapping uses visible top-level window rectangles. Taskbar snapping depends on the taskbar being exposed through the Windows window enumeration API and still needs explicit testing for secondary and auto-hidden taskbars.
-- Scroll stitching is an image-processing primitive. Interactive scroll automation and capture of arbitrary apps are not yet wired into the UI.
-- The editor currently has pen, blur, pixelation, crop, and undo. Text, arrows, numbering stamps, aspect-ratio locks, and a non-destructive layer model are future work.
+- Still screenshots can span the combined virtual desktop, including three or more displays when Windows and the display drivers expose them correctly.
+- Region recording currently must fit inside one monitor. Multi-monitor recording requires synchronized capture sessions and a compositor.
+- The recorder currently produces MP4 video with the system cursor. System audio and microphone capture are not included yet.
+- The toolbar exclusion uses SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE). This must be validated with real Windows Graphics Capture and DXGI recordings. Recording is refused when Windows rejects the exclusion request.
+- Mixed-DPI layouts need physical-device testing before being described as fully supported.
+- Window snapping uses visible top-level window rectangles. Taskbar snapping still needs explicit testing for secondary and auto-hidden taskbars.
+- Scroll stitching is an image-processing primitive. Interactive scroll automation and capture of arbitrary apps are not wired into the UI yet.
+- The editor currently has pen, blur, pixelation, crop, and undo. Text, arrows, numbering stamps, aspect-ratio locks, and non-destructive layers remain future work.
 
 ## Privacy and file safety
 
-Captures are stored locally in Pictures/RustyRecords. This project does not upload captures or include telemetry. Redaction tools must be applied to exported pixels rather than hidden as reversible overlays. The current blur and pixelation operations modify the image buffer directly.
+Captures are stored locally in Pictures/RustyRecords. RustyRecords does not upload captures or include telemetry. Redaction operations modify exported pixels instead of hiding reversible overlays. The current blur and pixelation operations modify the image buffer directly.
 
-The recorder checks that the toolbar can be excluded from capture before starting. This is defense in depth, not a substitute for reviewing recordings before sharing them.
+The recorder requests capture exclusion for visible RustyRecords windows before starting. This is defense in depth, not a substitute for reviewing recordings before sharing them.
 
 ## Project structure
 
@@ -77,14 +86,14 @@ The recorder checks that the toolbar can be excluded from capture before startin
 - editor.rs: image operations and canvas coordinate conversion.
 - scrolling.rs: vertical screenshot overlap detection and stitching.
 - storage.rs: local output paths and clipboard operations.
-- platform.rs: Windows monitor selection and capture exclusion.
+- platform.rs: Windows monitor selection, mouse pass-through, and capture exclusion.
 
 ## Contributing
 
-See CONTRIBUTING.md. Bug reports should include the Windows build, number of monitors, scaling percentage for each display, GPU, and whether HDR is enabled. Do not attach captures containing private information.
+See CONTRIBUTING.md. Bug reports should include the Windows build, display count, scaling percentage for each display, GPU, and HDR state. Do not attach captures containing private information.
 
 ## Third-party code and licensing
 
-RustyRecords is GPL-3.0-only. See LICENSE and THIRD_PARTY_NOTICES.md.
+RustyRecords is licensed under GPL-3.0-only. See LICENSE and THIRD_PARTY_NOTICES.md.
 
-The first implementation uses third-party libraries as dependencies. It does not copy source files from ShareX, Greenshot, or Lightshot. Their workflows are feature references. Any future code reuse must preserve original notices and satisfy the source project's license before it is merged.
+Third-party crates are used as dependencies under their own licenses. ShareX, Greenshot, Lightshot, rustyfiles, Argus, and Smooth are feature or design references only. No source code from those applications is included. Any future code reuse requires a license review, attribution, preserved notices, and compliance with the original project's terms.

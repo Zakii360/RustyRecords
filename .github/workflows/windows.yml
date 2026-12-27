@@ -1,17 +1,24 @@
-name: Windows build
+name: Windows build and release
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Git tag for the release"
+        required: true
+        type: string
+        default: "v0.1.0"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
+    name: Build Windows x64
     runs-on: windows-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install stable Rust
         uses: dtolnay/rust-toolchain@stable
@@ -34,17 +41,60 @@ jobs:
       - name: Build release executable
         run: cargo build --release --target x86_64-pc-windows-msvc
 
-      - name: Package portable build
+      - name: Package portable release
         shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item target/x86_64-pc-windows-msvc/release/rustyrecords.exe dist/
-          Copy-Item README.md, LICENSE, THIRD_PARTY_NOTICES.md dist/
-          Compress-Archive -Path dist/* -DestinationPath RustyRecords-windows-x64.zip -Force
+          $ErrorActionPreference = "Stop"
+          Remove-Item dist, package -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force -Path package, dist | Out-Null
+          Copy-Item target/x86_64-pc-windows-msvc/release/rustyrecords.exe package/
+          Copy-Item README.md, LICENSE, THIRD_PARTY_NOTICES.md package/
+          if (Test-Path docs/DESIGN.md) {
+            New-Item -ItemType Directory -Force -Path package/docs | Out-Null
+            Copy-Item docs/DESIGN.md package/docs/
+          }
+          Compress-Archive -Path package/* -DestinationPath dist/RustyRecords-windows-x64.zip -Force
+          $hash = (Get-FileHash dist/RustyRecords-windows-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  RustyRecords-windows-x64.zip" | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+          @"
+          ## RustyRecords $env:RELEASE_TAG
 
-      - name: Upload portable package
-        uses: actions/upload-artifact@v4
+          Native Windows screen capture and recording.
+
+          ### Package
+          - Portable Windows x64 ZIP
+          - SHA-256 checksum
+
+          ### Current limitations
+          - Region recording is limited to one monitor.
+          - System audio and microphone capture are not included yet.
+          - Multi-monitor layouts and mixed-DPI configurations require additional hardware testing.
+          "@ | Set-Content dist/RELEASE_NOTES.md -Encoding utf8
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v6
         with:
           name: RustyRecords-windows-x64
-          path: RustyRecords-windows-x64.zip
+          path: dist/*
           if-no-files-found: error
+          retention-days: 30
+
+      - name: Create or update GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          gh release view "$env:RELEASE_TAG" --json tagName *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release edit "$env:RELEASE_TAG" --title "RustyRecords $env:RELEASE_TAG" --notes-file dist/RELEASE_NOTES.md
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            gh release upload "$env:RELEASE_TAG" dist/RustyRecords-windows-x64.zip dist/SHA256SUMS.txt --clobber
+          } else {
+            gh release create "$env:RELEASE_TAG" dist/RustyRecords-windows-x64.zip dist/SHA256SUMS.txt --target "$env:GITHUB_SHA" --title "RustyRecords $env:RELEASE_TAG" --notes-file dist/RELEASE_NOTES.md --prerelease
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

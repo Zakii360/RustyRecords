@@ -47,25 +47,39 @@ pub fn capture_virtual_desktop() -> Result<ScreenCapture> {
 
     let mut captured = Vec::new();
     let mut monitor_bounds = Vec::new();
+    let mut capture_errors = Vec::new();
 
     for monitor in monitors {
+        let name = monitor
+            .friendly_name()
+            .unwrap_or_else(|_| "Unknown display".to_owned());
         let x = match monitor.x() {
             Ok(value) => value,
-            Err(_) => continue,
+            Err(error) => {
+                capture_errors.push(format!("{name}: could not read horizontal position: {error:#}"));
+                continue;
+            }
         };
         let y = match monitor.y() {
             Ok(value) => value,
-            Err(_) => continue,
+            Err(error) => {
+                capture_errors.push(format!("{name}: could not read vertical position: {error:#}"));
+                continue;
+            }
         };
 
         // A failed secondary display should not block captures on other displays.
         let image = match monitor.capture_image() {
             Ok(image) => image,
-            Err(_) => continue,
+            Err(error) => {
+                capture_errors.push(format!("{name}: {error:#}"));
+                continue;
+            }
         };
 
         let rect = RectI::from_xywh(x, y, image.width(), image.height());
         if !rect.is_valid() {
+            capture_errors.push(format!("{name}: Windows returned invalid display dimensions"));
             continue;
         }
 
@@ -74,7 +88,11 @@ pub fn capture_virtual_desktop() -> Result<ScreenCapture> {
     }
 
     if captured.is_empty() {
-        bail!("No display could be captured");
+        if capture_errors.is_empty() {
+            bail!("No display could be captured");
+        }
+
+        bail!("No display could be captured: {}", capture_errors.join("; "));
     }
 
     let left = captured

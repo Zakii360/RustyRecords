@@ -56,14 +56,18 @@ pub fn capture_virtual_desktop() -> Result<ScreenCapture> {
         let x = match monitor.x() {
             Ok(value) => value,
             Err(error) => {
-                capture_errors.push(format!("{name}: could not read horizontal position: {error:#}"));
+                capture_errors.push(format!(
+                    "{name}: could not read horizontal position: {error:#}"
+                ));
                 continue;
             }
         };
         let y = match monitor.y() {
             Ok(value) => value,
             Err(error) => {
-                capture_errors.push(format!("{name}: could not read vertical position: {error:#}"));
+                capture_errors.push(format!(
+                    "{name}: could not read vertical position: {error:#}"
+                ));
                 continue;
             }
         };

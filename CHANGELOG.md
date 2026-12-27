@@ -4,6 +4,15 @@ Changes worth noting are recorded here for each release.
 
 ## Unreleased
 
+### Fixed
+- Use XCap's GDI still-image backend instead of the Windows Graphics Capture path for screenshots.
+- Restore the main window with a clear error if display capture stalls for 20 seconds.
+- Report the specific display and error when all screenshot capture attempts fail.
+
+### Changed
+- Replace the minimal home screen with a sidebar-based capture workspace and a larger default window.
+
+
 ### Added
 - Windows keyboard hook for Print Screen and Ctrl + Shift + R.
 - In-app GitHub release checks and one-click executable updates.

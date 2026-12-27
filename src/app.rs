@@ -282,7 +282,12 @@ impl RustyRecordsApp {
                 if timed_out {
                     self.prepare_receiver = None;
                     self.prepare_started = None;
-                    self.status = "Display capture timed out after 20 seconds. RustyRecords has been restored. Check Windows display-capture permissions and try again.".to_owned();
+                    self.status = concat!(
+                        "Display capture timed out after 20 seconds. ",
+                        "RustyRecords has been restored. ",
+                        "Check Windows display-capture permissions and try again."
+                    )
+                    .to_owned();
                     self.mode = Mode::Home;
                     self.restore_home_viewport(context);
                 }
@@ -1088,9 +1093,7 @@ impl RustyRecordsApp {
                                         ui.add_space(4.0);
                                         let update_copy = if self.update_in_progress {
                                             "Installing the update. RustyRecords will restart."
-                                        } else if let Some(version) = self.update_available.as_ref() {
-                                            // The version itself is shown below so the status remains readable.
-                                            let _ = version;
+                                        } else if self.update_available.is_some() {
                                             "A newer version is ready to install."
                                         } else {
                                             self.update_status.as_str()
@@ -1104,7 +1107,9 @@ impl RustyRecordsApp {
                                             ui.add_space(9.0);
                                             ui.horizontal(|ui| {
                                                 ui.label(
-                                                    egui::RichText::new(format!("Version {version}"))
+                                                    egui::RichText::new(format!(
+                                                        "Version {version}"
+                                                    ))
                                                         .strong()
                                                         .size(11.0)
                                                         .color(text),

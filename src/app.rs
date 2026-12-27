@@ -207,6 +207,7 @@ impl RustyRecordsApp {
         }
 
         self.mode = Mode::Preparing(intent);
+        HotkeyListener::set_enabled(false, false);
         self.status = "Preparing displays…".to_owned();
         self.selection_start = None;
         self.selection_end = None;
@@ -292,6 +293,7 @@ impl RustyRecordsApp {
     }
 
     fn restore_home_viewport(&self, context: &egui::Context) {
+        HotkeyListener::set_enabled(true, true);
         context.send_viewport_cmd(egui::ViewportCommand::MousePassthrough(false));
         context.send_viewport_cmd(egui::ViewportCommand::Decorations(true));
         context.send_viewport_cmd(egui::ViewportCommand::WindowLevel(
@@ -497,6 +499,7 @@ impl RustyRecordsApp {
                 self.last_file = Some(output_path);
                 self.status = "Recording. The toolbar is excluded from capture.".to_owned();
                 self.mode = Mode::Recording;
+                HotkeyListener::set_enabled(false, true);
                 context.send_viewport_cmd(egui::ViewportCommand::Decorations(false));
                 context.send_viewport_cmd(egui::ViewportCommand::WindowLevel(
                     egui::WindowLevel::AlwaysOnTop,

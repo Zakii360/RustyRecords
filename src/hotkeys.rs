@@ -28,6 +28,8 @@ pub enum HotkeyAction {
 static EVENT_SENDER: OnceLock<Sender<HotkeyAction>> = OnceLock::new();
 static PRINT_SCREEN_DOWN: AtomicBool = AtomicBool::new(false);
 static RECORDING_KEY_DOWN: AtomicBool = AtomicBool::new(false);
+static SCREENSHOT_ENABLED: AtomicBool = AtomicBool::new(false);
+static RECORDING_ENABLED: AtomicBool = AtomicBool::new(false);
 static LEFT_CONTROL_DOWN: AtomicBool = AtomicBool::new(false);
 static RIGHT_CONTROL_DOWN: AtomicBool = AtomicBool::new(false);
 static LEFT_SHIFT_DOWN: AtomicBool = AtomicBool::new(false);
@@ -69,6 +71,11 @@ impl HotkeyListener {
             thread_id,
             worker: Some(worker),
         })
+    }
+
+    pub fn set_enabled(screenshot: bool, recording: bool) {
+        SCREENSHOT_ENABLED.store(screenshot, Ordering::Release);
+        RECORDING_ENABLED.store(recording, Ordering::Release);
     }
 
     pub fn drain(&self) -> Vec<HotkeyAction> {
